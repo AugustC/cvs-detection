@@ -30,3 +30,11 @@ class CVATIntegration:
     def get_tasks(self, project_id):
         project = self.client.projects.retrieve(project_id)
         return project.get_tasks()
+
+    def save_image(self, task):
+        # Placeholder for saving image to local storage
+        pass
+
+    def save_db(self, task):
+        # Placeholder for saving metadata to local database
+        pass
