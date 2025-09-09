@@ -2,7 +2,6 @@ import sqlalchemy as sa
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm import mapped_column, Mapped
 from .base import Base
-from .Annotation import Annotation
 
 
 class Point(Base):
