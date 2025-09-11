@@ -10,3 +10,5 @@ wheels/
 .venv
 src/scripts/.jukit
 .env
+*.png
+*.db
