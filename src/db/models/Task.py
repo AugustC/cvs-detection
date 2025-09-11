@@ -15,3 +15,15 @@ class Task(Base):
 
     project_id : Mapped[int] = mapped_column(sa.ForeignKey('projects.id'))
     project : Mapped["Project"] = relationship(back_populates="tasks")
+
+    @classmethod
+    def from_cvat(cls, cvat_task):
+        metadata = cvat_task.get_meta()
+        return cls(
+            id=cvat_task.id,
+            name=cvat_task.name,
+            height=metadata['frames'][0]['height'],
+            width=metadata['frames'][0]['width'],
+            updated_date=cvat_task.updated_date,
+            project=cvat_task.project_id
+        )

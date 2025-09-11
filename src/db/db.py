@@ -35,11 +35,6 @@ class DBManager:
         # Placeholder for fetching a task from the database
         return {"id": task_id, "name": f"Task {task_id}", "updated_date": "2024-01-01"}
 
-    def save_task(self, task):
-        # Placeholder for saving a task to the database
-        # TODO: Save task on the Task Table (id, project_id, name, updated_date)
-        # - If project does not exist, create it
-        # - For each frame, save a new image record (id, task_id, s3_path, metadata)
-        # - For each annotation, save a new annotation record (id, image_id, label_id, points)
-        # - Annotation links to labels table
-        return f"Saved task {task.get('id')} to the database"
+    def save(self, model):
+        # Placeholder for saving a generic model to the database
+        return f"Saved model {model} to the database"

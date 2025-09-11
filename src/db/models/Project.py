@@ -13,3 +13,11 @@ class Project(Base):
     updated_date : Mapped[datetime.datetime] = mapped_column(comment='The date the project was last updated in CVAT')
 
     tasks : Mapped[List["Task"]] = relationship(back_populates="project")
+
+    @classmethod
+    def from_cvat(cls, cvat_project):
+        return cls(
+            id=cvat_project.id,
+            name=cvat_project.name,
+            updated_date=cvat_project.updated_date
+        )
