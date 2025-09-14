@@ -18,7 +18,7 @@ class DataIngestionPipeline:
             logger.info(f"Saving annotation for frame {frame}...")
             logger.info(f"Polygon with {len(current_shape.points)//2} points")
             annotation = Annotation(
-                annotation_id=current_shape.id,
+                id=current_shape.id,
                 image_id=image_id,
                 label_id=current_shape.label_id,
             )
