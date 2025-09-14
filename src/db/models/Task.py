@@ -2,6 +2,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm import mapped_column, Mapped
 import datetime
+from typing import List
 from .base import Base
 
 class Task(Base):
@@ -16,6 +17,8 @@ class Task(Base):
     project_id : Mapped[int] = mapped_column(sa.ForeignKey('projects.id'))
     project : Mapped["Project"] = relationship(back_populates="tasks")
 
+    images : Mapped[List["Image"]] = relationship(back_populates="task")
+
     @classmethod
     def from_cvat(cls, cvat_task):
         metadata = cvat_task.get_meta()
@@ -25,5 +28,5 @@ class Task(Base):
             height=metadata['frames'][0]['height'],
             width=metadata['frames'][0]['width'],
             updated_date=cvat_task.updated_date,
-            project=cvat_task.project_id
+            project_id=cvat_task.project_id
         )

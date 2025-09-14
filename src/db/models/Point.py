@@ -13,3 +13,4 @@ class Point(Base):
 
     annotation_id : Mapped[int] = mapped_column(sa.ForeignKey('annotations.id'))
     annotation : Mapped["Annotation"] = relationship(back_populates="points")
+

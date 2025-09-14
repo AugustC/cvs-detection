@@ -1,14 +1,5 @@
 from cvat_sdk import make_client
-
-class Task:
-    id: int
-    name: str
-    updated_date: str
-
-class Project:
-    id: int
-    name: str
-    updated_date: str
+from logger import logger
 
 class CVATIntegration:
     def __init__(self, url, username, password):
@@ -20,6 +11,7 @@ class CVATIntegration:
     def connect(self):
         try:
             client = make_client(host=self.url, credentials=(self.username, self.password))
+            logger.info("Connected to CVAT server successfully.")
             return client
         except Exception as e:
             raise ConnectionError(f"Failed to connect to CVAT server: {e}")
@@ -30,11 +22,3 @@ class CVATIntegration:
     def get_tasks(self, project_id):
         project = self.client.projects.retrieve(project_id)
         return project.get_tasks()
-
-    def save_image(self, task):
-        # Placeholder for saving image to local storage
-        pass
-
-    def save_db(self, task):
-        # Placeholder for saving metadata to local database
-        pass

@@ -8,9 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.40.30",
     "cvat-sdk>=2.44.1",
     "dotenv>=0.9.9",
     "ipython>=9.5.0",
+    "logger>=1.4",
     "sqlalchemy>=2.0.43",
 ]
 
