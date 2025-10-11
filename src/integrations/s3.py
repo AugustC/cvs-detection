@@ -25,3 +25,12 @@ class S3Integration:
         # Simulate download
         return True
 
+    def delete_file(self, bucket_name, object_name):
+        print(f"Deleting {object_name} from bucket {bucket_name}")
+        try:
+            response = self.s3.delete_object(Bucket=bucket_name, Key=object_name)
+            logger.info(f"Deletion of {object_name} from bucket {bucket_name} successful")
+            return response
+        except Exception as e:
+            logger.error(f"Failed to delete {object_name} from bucket {bucket_name}. Exception: {e}")
+            return None

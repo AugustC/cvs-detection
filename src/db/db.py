@@ -37,6 +37,17 @@ class DBManager:
             logger.error(f"Error while fetching images for task ID {task_id}. Exception: {e}")
             return []
 
+    def get_tasks(self, project_id):
+        try:
+            logger.info(f"Fetching tasks for project ID: {project_id}")
+            with Session(self.engine) as session:
+                stmt = select(Task).where(Task.project_id == project_id)
+                result = session.execute(stmt).scalars().all()
+                return result
+        except Exception as e:
+            logger.error(f"Error while fetching tasks for project ID {project_id}. Exception: {e}")
+            return []
+
     def get_updated_date(self, data):
         logger.info(f"Getting updated date for data: {data}")
         return data.updated_date

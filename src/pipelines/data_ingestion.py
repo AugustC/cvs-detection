@@ -77,6 +77,10 @@ class DataIngestionPipeline:
             shapes = self._save_annotations(i, shapes, image_id)
 
     def save_project(self, project):
+        local_data = self.db.get_local_data(project)
+        if local_data is not None:
+            return
+        logger.info(f"Saving project {project.id} to local DB...")
         self.db.save(Project.from_cvat(project))
 
     def is_outdated(self, data):
