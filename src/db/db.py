@@ -1,7 +1,8 @@
 from logger import logger
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from datetime import timedelta, timezone, datetime
+from src.db.models import Task, Project, Image
 
 class DBManager:
     def __init__(self, db_url):
@@ -25,19 +26,36 @@ class DBManager:
         else:
             return "No active database connection"
 
+    def get_images(self, task_id):
+        try:
+            logger.info(f"Fetching images for task ID: {task_id}")
+            with Session(self.engine) as session:
+                stmt = select(Image).where(Image.task_id == task_id)
+                result = session.execute(stmt).scalars().all()
+                return result
+        except Exception as e:
+            logger.error(f"Error while fetching images for task ID {task_id}. Exception: {e}")
+            return []
+
     def get_updated_date(self, data):
-        #TODO: use isinstance here with class from CVAT
-        return datetime(2024, 1, 1, tzinfo=timezone(offset=timedelta()))
-        if data.get("type") == "project":
-            return self.get_project(data.get("id"))
-        elif data.get("type") == "task":
-            return self.get_task(data.get("id"))
+        logger.info(f"Getting updated date for data: {data}")
+        return data.updated_date
 
-    def get_project(self, project_id):
-        return {"id": project_id, "name": f"Project {project_id}", "updated_date": "2024-01-01"}
-
-    def get_task(self, task_id):
-        return {"id": task_id, "name": f"Task {task_id}", "updated_date": "2024-01-01"}
+    def get_local_data(self, cloud_data):
+        logger.info(f"Getting local data for cloud data: {cloud_data.id}")
+        if hasattr(cloud_data, 'project_id'):
+            # If cloud has project_id attribute, it's a task
+            table = Task
+        else:
+            table = Project
+        try:
+            with Session(self.engine) as session:
+                stmt = select(table).where(table.id == cloud_data.id)
+                result = session.execute(stmt).first()
+                return result[0]
+        except Exception as e:
+            logger.error(f"Error while fetching local data for cloud data {cloud_data}. Exception: {e}")
+            return None
 
     def save(self, model):
         try:
@@ -47,4 +65,14 @@ class DBManager:
                 session.commit()
         except Exception as e:
             logger.error(f"Error while saving model {model}. Exception: {e}")
+            raise
+
+    def delete(self, model):
+        try:
+            logger.info(f"Deleting model: {model}")
+            with Session(self.engine) as session:
+                session.delete(model)
+                session.commit()
+        except Exception as e:
+            logger.error(f"Error while deleting model {model}. Exception: {e}")
             raise

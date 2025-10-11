@@ -2,6 +2,7 @@ from logger import logger
 import os
 from src.db.models import Task, Image, Annotation, Point, Project
 import uuid
+import datetime
 
 class DataIngestionPipeline:
     def __init__(self, cvat, db, s3, bucket_name='cvs-detection'):
@@ -40,6 +41,16 @@ class DataIngestionPipeline:
                 current_shape = None
         return shapes
 
+    def remove_task(self, task):
+        logger.info(f"Removing task {task.id}...")
+        images = self.db.get_images(task.id)
+        for image in images:
+            logger.info(f"Removing image {image.id} from S3...")
+            self.s3.delete_file(self.bucket_name, image.s3_path)
+            # TODO: Remove Annotations and Points
+            self.db.delete(image)
+        self.db.delete(task)
+
     def save_task(self, task):
         logger.info(f"Uploading task {task.id}...")
         metadata = task.get_meta()
@@ -69,42 +80,42 @@ class DataIngestionPipeline:
         self.db.save(Project.from_cvat(project))
 
     def is_outdated(self, data):
-        local_data = self.db.get_updated_date(data)
-        print(f"Local data: {local_data}, Cloud data: {data.updated_date}")
-        if local_data is None or data.updated_date > local_data:
+        local_data = self.db.get_local_data(data)
+        if local_data is None or data.updated_date.replace(tzinfo=datetime.timezone.utc) > local_data.updated_date.replace(tzinfo=datetime.timezone.utc):
             logger.info(f"Data ID {data.id} is outdated or not present locally.")
             return True
         return False
 
-    def get_outdated(self, data_type, parent_id=None):
+    def get_outdated(self, parent_id=None):
         outdated = []
-        if data_type == "project":
-            cloud_data = self.cvat.get_projects()
-        elif data_type == "task" and parent_id is not None:
+        if parent_id is not None:
             cloud_data = self.cvat.get_tasks(parent_id)
         else:
-            raise ValueError("Invalid data_type or missing parent_id for tasks")
+            raise ValueError("Missing parent_id for tasks")
         # TODO: Add enlighten here to check progress
         for data in cloud_data:
-            logger.info(f"{data_type.capitalize()} ID: {data.id}, Name: {data.name}, Last Updated: {data.updated_date}")
+            logger.info(f"ID: {data.id}, Name: {data.name}, Last Updated: {data.updated_date}")
             if self.is_outdated(data):
                 outdated.append(data)
         return outdated
 
     def sync_projects(self, project):
         logger.info(f"Syncing project {project.id}")
-        outdated_tasks = self.get_outdated(data_type="task", parent_id=project.id)
+        outdated_tasks = self.get_outdated(parent_id=project.id)
         logger.info(f"Found {len(outdated_tasks)} outdated tasks to sync.")
         # TODO: Add enlighten here to check progress
         self.save_project(project)
         for task in outdated_tasks:
-            logger.info(f"Syncing task: {task.name} (ID: {task.id})")
-            self.save_task(task)
+            try:
+                logger.info(f"Syncing task: {task.name} (ID: {task.id})")
+                self.save_task(task)
+            except Exception as e:
+                logger.error(f"Error while syncing task {task.name} (ID: {task.id}). Exception: {e}")
+                self.remove_task(task)
 
     def run(self):
         logger.info("Starting data ingestion pipeline...")
-        outdated_projects = self.get_outdated(data_type="project")
-        logger.info(f"Found {len(outdated_projects)} outdated projects to sync.")
-        for project in outdated_projects:
+        projects = self.cvat.get_projects()
+        for project in projects:
             self.sync_projects(project)
 
