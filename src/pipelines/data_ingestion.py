@@ -43,13 +43,17 @@ class DataIngestionPipeline:
 
     def remove_task(self, task):
         logger.info(f"Removing task {task.id}...")
-        images = self.db.get_images(task.id)
-        for image in images:
-            logger.info(f"Removing image {image.id} from S3...")
-            self.s3.delete_file(self.bucket_name, image.s3_path)
-            # TODO: Remove Annotations and Points
-            self.db.delete(image)
-        self.db.delete(task)
+        try:
+            images = self.db.get_images(task.id)
+            for image in images:
+                logger.info(f"Removing image {image.id} from S3...")
+                self.s3.delete_file(self.bucket_name, image.s3_path)
+                # TODO: Remove Annotations and Points
+                self.db.delete(image)
+            self.db.delete(task)
+        except Exception as e:
+            logger.error(f"Error while removing task {task.id}: {e}")
+            logger.info("Continuing with next task...")
 
     def save_task(self, task):
         logger.info(f"Uploading task {task.id}...")
@@ -57,9 +61,12 @@ class DataIngestionPipeline:
         self.db.save(Task.from_cvat(task))
         annotations = task.get_annotations()
         shapes = annotations.shapes
+        annotated_frames = set(shape.frame for shape in shapes)
         #TODO: Save Labels
         for i in range(metadata["size"]):
-            logger.info(f"Uploading frame {i+1}/{metadata['size']} for task {task.id}...")
+            if i not in annotated_frames:
+                continue
+            logger.info(f"Uploading frame {i}/{metadata['size']} for task {task.id}...")
             image = task.get_frame(i)
             image_path = f"{task.project_id}/{task.id}/frame_{i:06d}.png"
             self.s3.upload_file(image, self.bucket_name, image_path)
