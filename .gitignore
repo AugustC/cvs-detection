@@ -12,3 +12,4 @@ src/scripts/.jukit
 .env
 *.png
 *.db
+*.ipynb_checkpoints
