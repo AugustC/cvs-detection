@@ -1,7 +1,7 @@
 from logger import logger
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
-from datetime import timedelta, timezone, datetime
+import pandas as pd
 from src.db.models import Task, Project, Image
 
 class DBManager:
@@ -21,8 +21,9 @@ class DBManager:
 
     def execute_query(self, query):
         # Logic to execute a database query
-        if self.connection:
-            return f"Executed query: {query}"
+        if self.engine:
+            result = pd.read_sql(query, self.engine)
+            return result
         else:
             return "No active database connection"
 
