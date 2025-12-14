@@ -18,18 +18,3 @@ services:
       - 3909:3909
     volumes:
       - /home/augustocms/personal_projects/phd/garage_storage/garage.toml:/etc/garage.toml:ro
-
-  jupyter:
-    user: root
-    environment:
-      NB_USER: "root"
-      NB_UID: 0
-      NB_GID: 0
-      NOTEBOOK_ARGS: --allow-root
-    env_file: ".env"
-    image: quay.io/jupyter/pytorch-notebook
-    ports:
-      - 8888:8888
-    volumes:
-      - /home/augustocms/personal_projects/phd/cvs_detection/:/home/jovyan/work
-    command: start-notebook.py --NotebookApp.token=${JUPYTER_TOKEN}
