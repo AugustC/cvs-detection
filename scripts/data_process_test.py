@@ -1,0 +1,3 @@
+from src.cvs_detection.data_processing.get_images_from_source import get_images_from_source
+
+get_images_from_source("equipment")

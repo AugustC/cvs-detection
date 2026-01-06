@@ -77,7 +77,7 @@ class DataIngestionPipeline:
                     id=image_id,
                     frame=i,
                     s3_path=image_path,
-                    cvs=True if task.project_id == os.getenv("PROJECT_ID_WITH_CVS") else False,
+                    cvs=True if task.project_id == int(os.getenv("PROJECT_ID_WITH_CVS", "0")) else False,
                     updated_date=task.updated_date,
                     task_id=task.id
                 ))

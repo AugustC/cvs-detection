@@ -25,7 +25,7 @@ class DBManager:
             result = pd.read_sql(query, self.engine)
             return result
         else:
-            return "No active database connection"
+            raise RuntimeError("No active database connection")
 
     def get_images(self, task_id):
         try:
