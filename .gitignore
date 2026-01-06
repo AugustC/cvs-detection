@@ -13,3 +13,5 @@ src/scripts/.jukit
 *.png
 *.db
 *.ipynb_checkpoints
+.jukit/.jukit_info.json
+src/db/.jukit
