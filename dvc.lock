@@ -1,0 +1,41 @@
+schema: '2.0'
+stages:
+  filter:
+    cmd: uv run python -m 
+      src.cvs_detection.data_processing.get_images_from_source 
+      --source_name=equipment
+    deps:
+    - path: s3_data
+      hash: md5
+      md5: c48d652348cfeefc2fd6930d8e44c71a.dir
+      size: 969386572
+      nfiles: 13882
+    - path: src/cvs_detection/data_processing/get_images_from_source.py
+      hash: md5
+      md5: 17ef80c0c9188494c9edab78174006cd
+      size: 1519
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: ce1bf5e7ad67c7859d8eb344c70ff4d5.dir
+      size: 271773051
+      nfiles: 3010
+  resize:
+    cmd: uv run python -m src.cvs_detection.data_processing.resize_and_normalize
+      --target_size 244 244 --input_dir=data/raw --output_dir=data/processed
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: ce1bf5e7ad67c7859d8eb344c70ff4d5.dir
+      size: 271773051
+      nfiles: 3010
+    - path: src/cvs_detection/data_processing/resize_and_normalize.py
+      hash: md5
+      md5: ca03d3af2ef9c42d666e86311f69d4f3
+      size: 4668
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: f489eae4fe1dee91f2cd7143c52d6efb.dir
+      size: 2155790168
+      nfiles: 3010

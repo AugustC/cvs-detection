@@ -1,0 +1,7 @@
+filter:
+  source: equipment
+
+resize:
+  width: 244
+  height: 244
+  output_dir: data/processed

@@ -1,11 +1,14 @@
-md5: 8af9123432bd4b69a7ab81b25e91627e
+md5: 420679c21e76fb12576cf921b2b3b4ff
 frozen: true
 deps:
 - md5: a50c7f5f2b649d9fef5999bbdb55e188.dir
   size: 969386572
   nfiles: 13882
   hash: md5
-  path: s3://cvs-detection/
+  path: s3://cvs-detection
 outs:
 - hash: md5
-  path: data
+  path: s3_data
+  md5: c48d652348cfeefc2fd6930d8e44c71a.dir
+  size: 969386572
+  nfiles: 13882
