@@ -1,3 +1,6 @@
+params:
+  - config/params.yaml
+
 stages:
   filter:
     cmd: uv run python -m src.cvs_detection.data_processing.get_images_from_source --source_name=${filter.source}
