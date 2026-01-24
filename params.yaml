@@ -5,3 +5,8 @@ resize:
   width: 244
   height: 244
   output_dir: data/processed
+
+split:
+  seed: 42
+  test_size: 0.2
+  val_size: 0.1
