@@ -22,6 +22,7 @@ dependencies = [
     "torch>=2.9.1",
     "torchvision>=0.24.1",
     "scikit-learn>=1.8.0",
+    "pytest>=8.4.2",
 ]
 
 [project.scripts]
@@ -30,3 +31,10 @@ cvs-detection = "cvs_detection:main"
 [build-system]
 requires = ["uv_build>=0.8.13,<0.9.0"]
 build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+markers = [
+    "integration: marks tests that require external services/data and are optional by default",
+]
