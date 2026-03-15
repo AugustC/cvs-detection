@@ -1,0 +1,231 @@
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import torch
+from logger import logger
+from torch import nn
+from torch.utils.data import DataLoader
+
+from src.cvs_detection.data_processing.dataset_loader import DatasetLoader
+from src.cvs_detection.models.vgg16 import VGG16Model
+
+
+def _parse_bool(value: str) -> bool:
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "t", "yes", "y"}:
+        return True
+    if normalized in {"0", "false", "f", "no", "n"}:
+        return False
+    raise argparse.ArgumentTypeError(f"Invalid boolean value: {value}")
+
+
+def _build_model(model_name: str, num_classes: int, pretrained: bool) -> nn.Module:
+    if model_name.lower() == "vgg16":
+        return VGG16Model(num_classes=num_classes, pretrained=pretrained)
+    raise ValueError(f"Unsupported model '{model_name}'. Supported models: ['vgg16'].")
+
+
+def _run_epoch(
+    model: nn.Module,
+    dataloader: DataLoader[tuple[torch.Tensor, int]],
+    criterion: nn.Module,
+    device: torch.device,
+    optimizer: torch.optim.Optimizer | None = None,
+) -> tuple[float, float]:
+    is_training = optimizer is not None
+    if is_training:
+        model.train()
+    else:
+        model.eval()
+
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
+
+    for inputs, labels in dataloader:
+        inputs = inputs.to(device)
+        labels_tensor = torch.as_tensor(labels, dtype=torch.long, device=device)
+
+        if is_training:
+            optimizer.zero_grad(set_to_none=True)
+
+        with torch.set_grad_enabled(is_training):
+            outputs = model(inputs)
+            loss = criterion(outputs, labels_tensor)
+
+            if is_training:
+                loss.backward()
+                optimizer.step()
+
+        predictions = outputs.argmax(dim=1)
+        batch_size = labels_tensor.size(0)
+        total_samples += batch_size
+        total_correct += (predictions == labels_tensor).sum().item()
+        total_loss += loss.item() * batch_size
+
+    if total_samples == 0:
+        raise ValueError("Dataset is empty. Cannot run training/evaluation epoch.")
+
+    avg_loss = total_loss / total_samples
+    accuracy = total_correct / total_samples
+    return avg_loss, accuracy
+
+
+def train_and_evaluate(
+    model: nn.Module,
+    data_root: str | Path = "data/ml_train",
+    epochs: int = 10,
+    batch_size: int = 32,
+    learning_rate: float = 1e-3,
+    num_workers: int = 0,
+    device: str | None = None,
+    checkpoint_path: str | Path = "models/best_model.pt",
+    metrics_path: str | Path = "models/metrics.json",
+) -> dict[str, Any]:
+    if epochs < 1:
+        raise ValueError(f"epochs must be >= 1, got {epochs}")
+    if batch_size < 1:
+        raise ValueError(f"batch_size must be >= 1, got {batch_size}")
+    if learning_rate <= 0:
+        raise ValueError(f"learning_rate must be > 0, got {learning_rate}")
+
+    resolved_device = torch.device(
+        device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu")
+    )
+    model = model.to(resolved_device)
+
+    train_dataset = DatasetLoader(root_dir=data_root, mode="train")
+    val_dataset = DatasetLoader(root_dir=data_root, mode="val")
+    if len(train_dataset) == 0:
+        raise ValueError("Train dataset is empty.")
+    if len(val_dataset) == 0:
+        raise ValueError("Validation dataset is empty.")
+
+    train_loader = DataLoader(
+        train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers
+    )
+    val_loader = DataLoader(
+        val_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers
+    )
+
+    criterion = nn.CrossEntropyLoss()
+    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+
+    checkpoint_file = Path(checkpoint_path)
+    checkpoint_file.parent.mkdir(parents=True, exist_ok=True)
+    metrics_file = Path(metrics_path)
+    metrics_file.parent.mkdir(parents=True, exist_ok=True)
+
+    history: list[dict[str, float | int]] = []
+    best_val_accuracy = float("-inf")
+    best_epoch = -1
+
+    logger.info("Starting training for %s epochs on device=%s", epochs, resolved_device)
+    for epoch in range(1, epochs + 1):
+        train_loss, train_accuracy = _run_epoch(
+            model=model,
+            dataloader=train_loader,
+            criterion=criterion,
+            device=resolved_device,
+            optimizer=optimizer,
+        )
+        with torch.no_grad():
+            val_loss, val_accuracy = _run_epoch(
+                model=model,
+                dataloader=val_loader,
+                criterion=criterion,
+                device=resolved_device,
+            )
+
+        history.append(
+            {
+                "epoch": epoch,
+                "train_loss": train_loss,
+                "train_accuracy": train_accuracy,
+                "val_loss": val_loss,
+                "val_accuracy": val_accuracy,
+            }
+        )
+        logger.info(
+            "Epoch %s/%s - train_loss=%.6f train_acc=%.4f val_loss=%.6f val_acc=%.4f",
+            epoch,
+            epochs,
+            train_loss,
+            train_accuracy,
+            val_loss,
+            val_accuracy,
+        )
+
+        if val_accuracy > best_val_accuracy:
+            best_val_accuracy = val_accuracy
+            best_epoch = epoch
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "val_accuracy": val_accuracy,
+                },
+                checkpoint_file,
+            )
+            logger.info(
+                "Saved new best checkpoint at epoch=%s with val_accuracy=%.4f",
+                epoch,
+                val_accuracy,
+            )
+
+    results = {
+        "best_epoch": best_epoch,
+        "best_val_accuracy": best_val_accuracy,
+        "epochs": epochs,
+        "batch_size": batch_size,
+        "learning_rate": learning_rate,
+        "device": str(resolved_device),
+        "checkpoint_path": str(checkpoint_file),
+        "history": history,
+    }
+    metrics_file.write_text(json.dumps(results, indent=2), encoding="utf-8")
+    logger.info("Saved metrics to %s", metrics_file)
+    return results
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Train a model on train split and evaluate on val split."
+    )
+    parser.add_argument("--model", type=str, default="vgg16", help="Model name.")
+    parser.add_argument("--pretrained", type=_parse_bool, default=True)
+    parser.add_argument("--num_classes", type=int, default=2)
+    parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--batch_size", type=int, default=32)
+    parser.add_argument("--learning_rate", type=float, default=1e-3)
+    parser.add_argument("--num_workers", type=int, default=0)
+    parser.add_argument("--data_root", type=str, default="data/ml_train")
+    parser.add_argument("--device", type=str, default=None)
+    parser.add_argument("--checkpoint_path", type=str, default="models/best_model.pt")
+    parser.add_argument("--metrics_path", type=str, default="models/metrics.json")
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    model = _build_model(
+        model_name=args.model, num_classes=args.num_classes, pretrained=args.pretrained
+    )
+    train_and_evaluate(
+        model=model,
+        data_root=args.data_root,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        learning_rate=args.learning_rate,
+        num_workers=args.num_workers,
+        device=args.device,
+        checkpoint_path=args.checkpoint_path,
+        metrics_path=args.metrics_path,
+    )
+
+
+if __name__ == "__main__":
+    main()

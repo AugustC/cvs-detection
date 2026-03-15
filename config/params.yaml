@@ -10,3 +10,14 @@ split:
   seed: 42
   test_size: 0.2
   val_size: 0.1
+
+train:
+  model: vgg16
+  pretrained: true
+  num_classes: 2
+  epochs: 10
+  batch_size: 32
+  learning_rate: 0.001
+  num_workers: 0
+  checkpoint_path: models/best_model.pt
+  metrics_path: models/metrics.json
