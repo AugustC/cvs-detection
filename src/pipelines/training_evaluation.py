@@ -9,22 +9,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from src.cvs_detection.data_processing.dataset_loader import DatasetLoader
-from src.cvs_detection.models.vgg16 import VGG16Model
-
-
-def _parse_bool(value: str) -> bool:
-    normalized = value.strip().lower()
-    if normalized in {"1", "true", "t", "yes", "y"}:
-        return True
-    if normalized in {"0", "false", "f", "no", "n"}:
-        return False
-    raise argparse.ArgumentTypeError(f"Invalid boolean value: {value}")
-
-
-def _build_model(model_name: str, num_classes: int, pretrained: bool) -> nn.Module:
-    if model_name.lower() == "vgg16":
-        return VGG16Model(num_classes=num_classes, pretrained=pretrained)
-    raise ValueError(f"Unsupported model '{model_name}'. Supported models: ['vgg16'].")
+from src.utils import build_model, parse_bool
 
 
 def _run_epoch(
@@ -191,12 +176,13 @@ def train_and_evaluate(
     return results
 
 
-def parse_args() -> argparse.Namespace:
+def main() -> None:
+
     parser = argparse.ArgumentParser(
         description="Train a model on train split and evaluate on val split."
     )
     parser.add_argument("--model", type=str, default="vgg16", help="Model name.")
-    parser.add_argument("--pretrained", type=_parse_bool, default=True)
+    parser.add_argument("--pretrained", type=parse_bool, default=True)
     parser.add_argument("--num_classes", type=int, default=2)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch_size", type=int, default=32)
@@ -206,12 +192,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--checkpoint_path", type=str, default="models/best_model.pt")
     parser.add_argument("--metrics_path", type=str, default="models/metrics.json")
-    return parser.parse_args()
+    args = parser.parse_args()
 
-
-def main() -> None:
-    args = parse_args()
-    model = _build_model(
+    model = build_model(
         model_name=args.model, num_classes=args.num_classes, pretrained=args.pretrained
     )
     train_and_evaluate(
