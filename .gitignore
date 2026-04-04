@@ -16,3 +16,6 @@ src/scripts/.jukit
 .jukit/.jukit_info.json
 src/db/.jukit
 /data
+
+# Aim experiment tracking
+.aim/

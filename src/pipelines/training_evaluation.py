@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import torch
+from aim import Run
 from logger import logger
 from torch import nn
 from torch.utils.data import DataLoader
@@ -68,6 +69,9 @@ def train_and_evaluate(
     device: str | None = None,
     checkpoint_path: str | Path = "models/best_model.pt",
     metrics_path: str | Path = "models/metrics.json",
+    experiment_name: str | None = None,
+    track_with_aim: bool = True,
+    model_name: str = "vgg16",
 ) -> dict[str, Any]:
     if epochs < 1:
         raise ValueError(f"epochs must be >= 1, got {epochs}")
@@ -76,10 +80,28 @@ def train_and_evaluate(
     if learning_rate <= 0:
         raise ValueError(f"learning_rate must be > 0, got {learning_rate}")
 
+
     resolved_device = torch.device(
         device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu")
     )
     model = model.to(resolved_device)
+
+    run = None
+    if track_with_aim:
+        run = Run(
+            repo=".",
+            experiment=experiment_name or model_name,
+        )
+        run["hparams"] = {
+            "model": model_name,
+            "epochs": epochs,
+            "batch_size": batch_size,
+            "learning_rate": learning_rate,
+            "num_workers": num_workers,
+            "device": str(resolved_device),
+            "data_root": str(data_root),
+            "checkpoint_path": str(checkpoint_path),
+        }
 
     train_dataset = DatasetLoader(root_dir=data_root, mode="train")
     val_dataset = DatasetLoader(root_dir=data_root, mode="val")
@@ -143,6 +165,12 @@ def train_and_evaluate(
             val_accuracy,
         )
 
+        if run is not None:
+            run.track(train_loss, name="loss", epoch=epoch, context={"subset": "train"})
+            run.track(train_accuracy, name="accuracy", epoch=epoch, context={"subset": "train"})
+            run.track(val_loss, name="loss", epoch=epoch, context={"subset": "val"})
+            run.track(val_accuracy, name="accuracy", epoch=epoch, context={"subset": "val"})
+
         if val_accuracy > best_val_accuracy:
             best_val_accuracy = val_accuracy
             best_epoch = epoch
@@ -173,6 +201,13 @@ def train_and_evaluate(
     }
     metrics_file.write_text(json.dumps(results, indent=2), encoding="utf-8")
     logger.info("Saved metrics to %s", metrics_file)
+
+    if run is not None:
+        run["best_epoch"] = best_epoch
+        run["best_val_accuracy"] = best_val_accuracy
+        run.close()
+        logger.info("Aim tracking completed. View results with: aim up")
+
     return results
 
 
@@ -192,6 +227,8 @@ def main() -> None:
     parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--checkpoint_path", type=str, default="models/best_model.pt")
     parser.add_argument("--metrics_path", type=str, default="models/metrics.json")
+    parser.add_argument("--experiment_name", type=str, default=None)
+    parser.add_argument("--track_with_aim", type=parse_bool, default=True)
     args = parser.parse_args()
 
     model = build_model(
@@ -207,6 +244,9 @@ def main() -> None:
         device=args.device,
         checkpoint_path=args.checkpoint_path,
         metrics_path=args.metrics_path,
+        experiment_name=args.experiment_name,
+        track_with_aim=args.track_with_aim,
+        model_name=args.model,
     )
 
 

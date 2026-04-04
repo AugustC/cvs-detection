@@ -23,6 +23,8 @@ dependencies = [
     "torchvision>=0.24.1",
     "scikit-learn>=1.8.0",
     "pytest>=8.4.2",
+    "aim>=3.29.1",
+    "torchmetrics>=1.7.0",
 ]
 
 [project.scripts]
