@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from cvs_detection.data_processing import PtClassificationDataset
+from cvs_detection.data_processing import DatasetLoader
 
 
 @pytest.fixture
@@ -22,8 +22,7 @@ def temp_ml_train_dir(tmp_path: Path) -> Path:
 
 @pytest.mark.parametrize("mode", ["train", "val", "test"])
 def test_pt_classification_dataset_reads_split(temp_ml_train_dir: Path, mode: str) -> None:
-    dataset = PtClassificationDataset(root_dir=temp_ml_train_dir, mode=mode)
-
+    dataset = DatasetLoader(root_dir=temp_ml_train_dir, mode=mode)
     assert len(dataset) == 2
     tensor, label = dataset[0]
     assert isinstance(tensor, torch.Tensor)

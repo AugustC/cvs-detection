@@ -9,8 +9,8 @@ from logger import logger
 from torch import nn
 from torch.utils.data import DataLoader
 
-from src.cvs_detection.data_processing.dataset_loader import DatasetLoader
-from src.utils import build_model, parse_bool
+from cvs_detection.data_processing.dataset_loader import DatasetLoader
+from cvs_detection.utils import build_model, parse_bool
 
 
 def _run_epoch(

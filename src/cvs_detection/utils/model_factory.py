@@ -1,6 +1,6 @@
 from torch import nn
 
-from src.cvs_detection.models.vgg16 import VGG16Model
+from cvs_detection.models.vgg16 import VGG16Model
 
 
 def build_model(model_name: str, num_classes: int, pretrained: bool) -> nn.Module:
