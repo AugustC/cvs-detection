@@ -27,11 +27,11 @@ stages:
       - data/ml_train
 
   train_eval:
-    cmd: uv run python -m src.pipelines.training_evaluation --model=${train.model} --pretrained=${train.pretrained} --num_classes=${train.num_classes} --epochs=${train.epochs} --batch_size=${train.batch_size} --learning_rate=${train.learning_rate} --num_workers=${train.num_workers} --data_root=data/ml_train --checkpoint_path=${train.checkpoint_path} --metrics_path=${train.metrics_path}
+    cmd: uv run python -m src.cvs_detection.pipelines.training_evaluation --model=${train.model} --pretrained=${train.pretrained} --num_classes=${train.num_classes} --epochs=${train.epochs} --batch_size=${train.batch_size} --learning_rate=${train.learning_rate} --num_workers=${train.num_workers} --data_root=data/ml_train --checkpoint_path=${train.checkpoint_path} --metrics_path=${train.metrics_path}
     deps:
-      - src/pipelines/training_evaluation.py
+      - src/cvs_detection/pipelines/training_evaluation.py
       - src/cvs_detection/data_processing/dataset_loader.py
-      - src/cvs_detection/models/vgg16.py
+      - src/cvs_detection/models
       - data/ml_train
     params:
       - config/params.yaml:

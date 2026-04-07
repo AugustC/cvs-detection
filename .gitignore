@@ -19,3 +19,4 @@ src/db/.jukit
 
 # Aim experiment tracking
 .aim/
+/s3_data
