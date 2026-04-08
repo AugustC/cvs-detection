@@ -67,11 +67,10 @@ def train_and_evaluate(
     learning_rate: float = 1e-3,
     num_workers: int = 0,
     device: str | None = None,
-    checkpoint_path: str | Path = "models/best_model.pt",
-    metrics_path: str | Path = "models/metrics.json",
     experiment_name: str | None = None,
     track_with_aim: bool = True,
     model_name: str = "vgg16",
+    save_all_checkpoints: bool = True,
 ) -> dict[str, Any]:
     if epochs < 1:
         raise ValueError(f"epochs must be >= 1, got {epochs}")
@@ -80,17 +79,29 @@ def train_and_evaluate(
     if learning_rate <= 0:
         raise ValueError(f"learning_rate must be > 0, got {learning_rate}")
 
-
     resolved_device = torch.device(
         device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu")
     )
     model = model.to(resolved_device)
 
+    # Build experiment-specific directory structure
+    if experiment_name is None:
+        experiment_name = f"exp_bs{batch_size}_lr{learning_rate}_ep{epochs}"
+
+    experiment_dir = Path("models") / model_name / experiment_name
+    experiment_dir.mkdir(parents=True, exist_ok=True)
+
+    # Override checkpoint_path to be experiment-specific
+    checkpoint_path = experiment_dir / "best_model.pt"
+    checkpoints_dir = experiment_dir / "checkpoints"
+    if save_all_checkpoints:
+        checkpoints_dir.mkdir(parents=True, exist_ok=True)
+
     run = None
     if track_with_aim:
         run = Run(
             repo=".",
-            experiment=experiment_name or model_name,
+            experiment=experiment_name,
         )
         run["hparams"] = {
             "model": model_name,
@@ -101,6 +112,8 @@ def train_and_evaluate(
             "device": str(resolved_device),
             "data_root": str(data_root),
             "checkpoint_path": str(checkpoint_path),
+            "experiment_name": experiment_name,
+            "experiment_dir": str(experiment_dir),
         }
 
     train_dataset = DatasetLoader(root_dir=data_root, mode="train")
@@ -119,11 +132,6 @@ def train_and_evaluate(
 
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
-
-    checkpoint_file = Path(checkpoint_path)
-    checkpoint_file.parent.mkdir(parents=True, exist_ok=True)
-    metrics_file = Path(metrics_path)
-    metrics_file.parent.mkdir(parents=True, exist_ok=True)
 
     history: list[dict[str, float | int]] = []
     best_val_accuracy = float("-inf")
@@ -171,6 +179,27 @@ def train_and_evaluate(
             run.track(val_loss, name="loss", epoch=epoch, context={"subset": "val"})
             run.track(val_accuracy, name="accuracy", epoch=epoch, context={"subset": "val"})
 
+        # Save checkpoint for this epoch if requested
+        if save_all_checkpoints:
+            epoch_checkpoint_path = checkpoints_dir / f"epoch_{epoch:03d}_valacc_{val_accuracy:.4f}.pt"
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "val_accuracy": val_accuracy,
+                    "train_accuracy": train_accuracy,
+                    "val_loss": val_loss,
+                    "train_loss": train_loss,
+                    "model_name": model_name,
+                    "experiment_name": experiment_name,
+                    "batch_size": batch_size,
+                    "learning_rate": learning_rate,
+                },
+                epoch_checkpoint_path,
+            )
+        #
+        # Save best model checkpoint
         if val_accuracy > best_val_accuracy:
             best_val_accuracy = val_accuracy
             best_epoch = epoch
@@ -180,13 +209,21 @@ def train_and_evaluate(
                     "model_state_dict": model.state_dict(),
                     "optimizer_state_dict": optimizer.state_dict(),
                     "val_accuracy": val_accuracy,
+                    "train_accuracy": train_accuracy,
+                    "val_loss": val_loss,
+                    "train_loss": train_loss,
+                    "model_name": model_name,
+                    "experiment_name": experiment_name,
+                    "batch_size": batch_size,
+                    "learning_rate": learning_rate,
                 },
-                checkpoint_file,
+                checkpoint_path,
             )
             logger.info(
-                "Saved new best checkpoint at epoch=%s with val_accuracy=%.4f",
+                "Saved new best checkpoint at epoch=%s with val_accuracy=%.4f to %s",
                 epoch,
                 val_accuracy,
+                checkpoint_path,
             )
 
     results = {
@@ -196,11 +233,12 @@ def train_and_evaluate(
         "batch_size": batch_size,
         "learning_rate": learning_rate,
         "device": str(resolved_device),
-        "checkpoint_path": str(checkpoint_file),
+        "model_name": model_name,
+        "experiment_name": experiment_name,
+        "checkpoint_path": str(checkpoint_path),
+        "experiment_dir": str(experiment_dir),
         "history": history,
     }
-    metrics_file.write_text(json.dumps(results, indent=2), encoding="utf-8")
-    logger.info("Saved metrics to %s", metrics_file)
 
     if run is not None:
         run["best_epoch"] = best_epoch
@@ -225,10 +263,9 @@ def main() -> None:
     parser.add_argument("--num_workers", type=int, default=0)
     parser.add_argument("--data_root", type=str, default="data/ml_train")
     parser.add_argument("--device", type=str, default=None)
-    parser.add_argument("--checkpoint_path", type=str, default="models/best_model.pt")
-    parser.add_argument("--metrics_path", type=str, default="models/metrics.json")
     parser.add_argument("--experiment_name", type=str, default=None)
     parser.add_argument("--track_with_aim", type=parse_bool, default=True)
+    parser.add_argument("--save_all_checkpoints", type=parse_bool, default=True)
     args = parser.parse_args()
 
     model = build_model(
@@ -242,11 +279,10 @@ def main() -> None:
         learning_rate=args.learning_rate,
         num_workers=args.num_workers,
         device=args.device,
-        checkpoint_path=args.checkpoint_path,
-        metrics_path=args.metrics_path,
         experiment_name=args.experiment_name,
         track_with_aim=args.track_with_aim,
         model_name=args.model,
+        save_all_checkpoints=args.save_all_checkpoints,
     )
 
 
