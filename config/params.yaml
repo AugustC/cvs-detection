@@ -16,8 +16,7 @@ train:
   pretrained: true
   num_classes: 2
   epochs: 10
-  batch_size: 128
+  batch_size: 8
   learning_rate: 0.001
   num_workers: 0
-  experiment_name: baseline
   save_all_checkpoints: true

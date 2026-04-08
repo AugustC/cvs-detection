@@ -86,7 +86,7 @@ def train_and_evaluate(
 
     # Build experiment-specific directory structure
     if experiment_name is None:
-        experiment_name = f"exp_bs{batch_size}_lr{learning_rate}_ep{epochs}"
+        experiment_name = f"exp_bs{batch_size}_lr{learning_rate}_ep{epochs}_m{model_name}"
 
     experiment_dir = Path("models") / model_name / experiment_name
     experiment_dir.mkdir(parents=True, exist_ok=True)
