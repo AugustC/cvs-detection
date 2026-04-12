@@ -22,17 +22,27 @@ def tran_val_test_split(seed = 42, test_size=0.2, val_size=0.1, input_path = 'da
         Path(output_path / "test" / class_name).mkdir(parents=True, exist_ok=True)
 
         images = list((input_path / class_name).glob("*"))
+        patients = list({str(x.stem).split("_")[1] for x in images})
 
-        train_val, test = train_test_split(images, test_size=test_size, random_state=seed)
+        train_val, test = train_test_split(patients, test_size=test_size, random_state=seed)
         train, val = train_test_split(train_val, test_size=val_size, random_state=seed)
 
         # Move/Copy files
-        for img in train:
-            shutil.copy(img, output_path / "train" / class_name)
-        for img in val:
-            shutil.copy(img, output_path / "val" / class_name)
-        for img in test:
-            shutil.copy(img, output_path / "test" / class_name)
+        for patient in train:
+            logger.info(f"Copying train images for patient: {patient}")
+            frames = list((input_path / class_name).glob(f"*_{patient}_frame_*"))
+            for img in frames:
+                shutil.copy(img, output_path / "train" / class_name)
+        for patient in val:
+            logger.info(f"Copying val images for patient: {patient}")
+            frames = list((input_path / class_name).glob(f"*_{patient}_frame_*"))
+            for img in frames:
+                shutil.copy(img, output_path / "val" / class_name)
+        for patient in test:
+            logger.info(f"Copying test images for patient: {patient}")
+            frames = list((input_path / class_name).glob(f"*_{patient}_frame_*"))
+            for img in frames:
+                shutil.copy(img, output_path / "test" / class_name)
         train_count += len(train)
         val_count += len(val)
         test_count += len(test)

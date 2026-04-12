@@ -26,18 +26,17 @@ stages:
     outs:
       - data/ml_train
 
-  train_eval:
-    cmd: uv run python -m src.cvs_detection.pipelines.training_evaluation --model=${train.model} --pretrained=${train.pretrained} --num_classes=${train.num_classes} --epochs=${train.epochs} --batch_size=${train.batch_size} --learning_rate=${train.learning_rate} --num_workers=${train.num_workers} --data_root=data/ml_train --save_all_checkpoints=${train.save_all_checkpoints}
-    deps:
-      - src/cvs_detection/pipelines/training_evaluation.py
-      - src/cvs_detection/data_processing/dataset_loader.py
-      - src/cvs_detection/models
-      - data/ml_train
-    params:
-      - config/params.yaml:
-          - train
-    outs:
-      - models/${train.model}/:
-        - persist: true
-      - .aim/:
-        - persist: true
+  # TODO: Update the train_eval part of the pipeline
+  # train_eval:
+  #   cmd: uv run python -m src.cvs_detection.pipelines.training_evaluation --model=${train.model} --pretrained=${train.pretrained} --num_classes=${train.num_classes} --epochs=${train.epochs} --batch_size=${train.batch_size} --learning_rate=${train.learning_rate} --num_workers=${train.num_workers} --data_root=data/ml_train --save_all_checkpoints=${train.save_all_checkpoints}
+  #   deps:
+  #     - src/cvs_detection/pipelines/training_evaluation.py
+  #     - src/cvs_detection/data_processing/dataset_loader.py
+  #     - src/cvs_detection/models
+  #     - data/ml_train
+  #   params:
+  #     - config/params.yaml:
+  #         - train
+  #   outs:
+  #     - models/${train.model}/
+  #     - .aim/
