@@ -37,4 +37,7 @@ stages:
       - config/params.yaml:
           - train
     outs:
-      - models/${train.model}/
+      - models/${train.model}/:
+        - persist: true
+      - .aim/:
+        - persist: true

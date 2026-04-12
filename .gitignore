@@ -20,3 +20,6 @@ src/db/.jukit
 # Aim experiment tracking
 .aim/
 /s3_data
+models/test_model
+multirun/2026-04-12/16-33-11
+outputs/2026-04-12

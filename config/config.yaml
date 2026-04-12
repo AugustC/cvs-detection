@@ -1,0 +1,17 @@
+defaults:
+  - model: vgg16
+
+training:
+  epochs: 10
+  batch_size: 16
+
+optimizer:
+  learning_rate: 0.0001
+
+experiment:
+  name: bs${training.batch_size}_lr${optimizer.learning_rate}_m${model.name}_e${training.epochs}
+  metrics: ["accuracy", "precision", "recall", "f1"]
+  monitor_metric: "accuracy"
+
+dataset:
+  root: "data/ml_train"

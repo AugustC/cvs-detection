@@ -3,9 +3,10 @@ from torch import nn
 from cvs_detection.models.vgg16 import VGG16Model
 from cvs_detection.models.resnet50 import ResNet50Model
 from cvs_detection.models.resnext50 import ResNeXt50Model
+from cvs_detection.training.metrics import Accuracy, F1, Metric, Precision, Recall
 
 
-def build_model(model_name: str, num_classes: int, pretrained: bool) -> nn.Module:
+def build_model(model_name: str, pretrained: bool) -> nn.Module:
     """Build a model instance by name.
 
     Args:
@@ -23,13 +24,45 @@ def build_model(model_name: str, num_classes: int, pretrained: bool) -> nn.Modul
     model_name_lower = model_name.lower()
 
     if model_name_lower == "vgg16":
-        return VGG16Model(num_classes=num_classes, pretrained=pretrained)
+        return VGG16Model(pretrained=pretrained)
     elif model_name_lower == "resnet50":
-        return ResNet50Model(num_classes=num_classes, pretrained=pretrained)
+        return ResNet50Model(pretrained=pretrained)
     elif model_name_lower == "resnext50":
-        return ResNeXt50Model(num_classes=num_classes, pretrained=pretrained)
+        return ResNeXt50Model(pretrained=pretrained)
 
     raise ValueError(
         f"Unsupported model '{model_name}'. "
         f"Supported models: ['vgg16', 'resnet50', 'resnext50']."
     )
+
+
+def build_metrics(metric_names: list[str]) -> list[Metric]:
+    """Build a list of metric instances by their names.
+
+    Args:
+        metric_names: List of metric names to build (case-insensitive).
+                      Supported metrics: ['accuracy', 'precision', 'recall', 'f1']
+
+    Returns:
+        List of Metric instances.
+
+    Raises:
+        ValueError: If any metric name is not supported.
+    """
+    metrics = []
+    for name in metric_names:
+        name_lower = name.lower()
+        if name_lower == "accuracy":
+            metrics.append(Accuracy())
+        elif name_lower == "precision":
+            metrics.append(Precision())
+        elif name_lower == "recall":
+            metrics.append(Recall())
+        elif name_lower == "f1":
+            metrics.append(F1())
+        else:
+            raise ValueError(
+                f"Unsupported metric '{name}'. "
+                f"Supported metrics: ['accuracy', 'precision', 'recall', 'f1']."
+            )
+    return metrics
