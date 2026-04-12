@@ -1,5 +1,8 @@
 defaults:
   - model: vgg16
+  - override hydra/job_logging: colorlog
+  - override hydra/hydra_logging: colorlog
+  - override hydra/launcher: joblib
 
 training:
   epochs: 10
@@ -15,3 +18,7 @@ experiment:
 
 dataset:
   root: "data/ml_train"
+
+hydra:
+  launcher:
+    n_jobs: 4
