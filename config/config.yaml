@@ -1,4 +1,5 @@
 defaults:
+  - _self_
   - model: vgg16
   - override hydra/job_logging: colorlog
   - override hydra/hydra_logging: colorlog
