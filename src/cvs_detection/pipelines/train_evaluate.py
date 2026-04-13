@@ -122,11 +122,7 @@ class TrainEvaluatePipeline:
                     )
 
                 logger.info(
-                    "Epoch %s/%s - Train Loss: %.4f, Val Loss: %.4f",
-                    epoch,
-                    cfg.training.epochs,
-                    train_loss,
-                    val_loss
+                    f"- {exp_manager.experiment_name} - Epoch {epoch}/{cfg.training.epochs} - Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}",
                 )
 
                 exp_manager.record_epoch(
