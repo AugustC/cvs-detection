@@ -24,16 +24,19 @@ def build_model(model_name: str, pretrained: bool) -> nn.Module:
     model_name_lower = model_name.lower()
 
     if model_name_lower == "vgg16":
-        return VGG16Model(pretrained=pretrained)
+        model = VGG16Model(pretrained=pretrained)
     elif model_name_lower == "resnet50":
-        return ResNet50Model(pretrained=pretrained)
+        model = ResNet50Model(pretrained=pretrained)
     elif model_name_lower == "resnext50":
-        return ResNeXt50Model(pretrained=pretrained)
+        model = ResNeXt50Model(pretrained=pretrained)
+    else:
+        raise ValueError(
+            f"Unsupported model '{model_name}'. "
+            f"Supported models: ['vgg16', 'resnet50', 'resnext50']."
+        )
 
-    raise ValueError(
-        f"Unsupported model '{model_name}'. "
-        f"Supported models: ['vgg16', 'resnet50', 'resnext50']."
-    )
+    # TODO: Add condition if multiple GPUs
+    return nn.DataParallel(model)
 
 
 def build_metrics(metric_names: list[str]) -> list[Metric]:
