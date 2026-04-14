@@ -3,9 +3,10 @@ import hydra
 from omegaconf import DictConfig
 
 @hydra.main(version_base=None, config_path="../config", config_name="config")
-def main(cfg : DictConfig) -> None:
+def main(cfg : DictConfig) -> float:
     train_pipeline = TrainEvaluatePipeline(cfg)
-    train_pipeline.run(cfg)
+    metric = train_pipeline.run(cfg)
+    return metric
 
 if __name__ == "__main__":
     main()

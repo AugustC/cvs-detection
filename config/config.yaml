@@ -4,9 +4,10 @@ defaults:
   - override hydra/job_logging: colorlog
   - override hydra/hydra_logging: colorlog
   - override hydra/launcher: joblib
+  - override hydra/sweeper: optuna
 
 training:
-  epochs: 10
+  epochs: 30
   batch_size: 16
 
 optimizer:
@@ -23,3 +24,11 @@ dataset:
 hydra:
   launcher:
     n_jobs: 4
+  sweeper:
+    optuna_config:
+      direction: maximize
+      study_name: cvs
+      storage: sqlite:///db.sqlite3
+      params:
+        learning_rate: range(0.0001, 0.0005, 0.1)
+        batch_size: choice(2,4,8,16)
