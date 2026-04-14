@@ -168,6 +168,6 @@ class ExperimentManager:
             )
             logger.error("Traceback: %s", traceback)
         self.run["best_epoch"] = self.best_epoch
-        self.run[f"best_{self.cfg.experiment.monitor_metric}"] = self.best_metric_value
+        self.run[f"best_val_{self.cfg.experiment.monitor_metric}"] = self.best_metric_value
         self.run.close()
         logger.info("Aim tracking completed. View results with: aim up")
