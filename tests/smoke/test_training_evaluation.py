@@ -19,9 +19,10 @@ def temp_ml_train_dir(tmp_path: Path) -> Path:
             class_dir = root / mode / class_name
             class_dir.mkdir(parents=True, exist_ok=True)
             for i in range(3):
+                patient_id = f"{class_name}_patient_{i}"
                 torch.save(
                     torch.randn((3, 224, 224), dtype=torch.float32),
-                    class_dir / f"{class_name}_sample_{i}.pt",
+                    class_dir / f"{patient_id}_frame_{i}.pt",
                 )
     return root
 
@@ -71,7 +72,7 @@ class TestRunEpoch:
         criterion = nn.CrossEntropyLoss()
         optimizer = torch.optim.Adam(pipeline.model.parameters(), lr=1e-3)
 
-        loss, predictions, labels = pipeline._run_epoch(
+        loss, predictions, labels, sampled_images_by_patient = pipeline._run_epoch(
             dataloader=dataloader,
             criterion=criterion,
             optimizer=optimizer,
@@ -83,6 +84,7 @@ class TestRunEpoch:
         assert isinstance(labels, torch.Tensor)
         assert predictions.shape == labels.shape
         assert predictions.numel() > 0
+        assert sampled_images_by_patient == {}
 
     def test_validation_epoch(self, simple_model: nn.Module, temp_ml_train_dir: Path) -> None:
         cfg = make_cfg(temp_ml_train_dir)
@@ -92,7 +94,7 @@ class TestRunEpoch:
         dataset = DatasetLoader(root_dir=temp_ml_train_dir, mode="val")
         dataloader = DataLoader(dataset, batch_size=2)
         criterion = nn.CrossEntropyLoss()
-        loss, predictions, labels = pipeline._run_epoch(
+        loss, predictions, labels, sampled_images_by_patient = pipeline._run_epoch(
             dataloader=dataloader,
             criterion=criterion,
         )
@@ -103,6 +105,7 @@ class TestRunEpoch:
         assert isinstance(labels, torch.Tensor)
         assert predictions.shape == labels.shape
         assert predictions.numel() > 0
+        assert len(sampled_images_by_patient) == len(dataset)
 
 
 class TestTrainEvaluatePipeline:

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import torch
 from omegaconf import OmegaConf
 from logger import logger
@@ -20,10 +22,10 @@ class TrainEvaluatePipeline:
 
     def _run_epoch(
         self,
-        dataloader: DataLoader[tuple[torch.Tensor, int]],
+        dataloader: DataLoader[tuple[torch.Tensor, int, str]],
         criterion: nn.Module,
         optimizer: torch.optim.Optimizer | None = None,
-    ) -> tuple[float, torch.Tensor, torch.Tensor]:
+    ) -> tuple[float, torch.Tensor, torch.Tensor, dict[str, tuple[torch.Tensor, int, int, str]]]:
         is_training = optimizer is not None
         if is_training:
             self.model.train()
@@ -34,8 +36,9 @@ class TrainEvaluatePipeline:
         total_samples = 0
         all_predictions: list[torch.Tensor] = []
         all_labels: list[torch.Tensor] = []
+        sampled_images_by_patient: dict[str, tuple[torch.Tensor, int, int, str]] = {}
 
-        for inputs, labels in dataloader:
+        for inputs, labels, sample_paths in dataloader:
             inputs = inputs.to(self.device)
             labels_tensor = torch.as_tensor(
                 labels, dtype=torch.long, device=self.device
@@ -58,17 +61,44 @@ class TrainEvaluatePipeline:
             total_loss += loss.item() * batch_size
             all_predictions.append(predictions.detach().cpu())
             all_labels.append(labels_tensor.detach().cpu())
+            if not is_training:
+                for i, sample_path in enumerate(sample_paths):
+                    patient_id = self._extract_patient_id(sample_path)
+                    if patient_id in sampled_images_by_patient:
+                        continue
+                    sampled_images_by_patient[patient_id] = (
+                        inputs[i].detach().cpu(),
+                        int(labels_tensor[i].item()),
+                        int(predictions[i].item()),
+                        sample_path,
+                    )
 
         if total_samples == 0:
             raise ValueError("Dataset is empty. Cannot run training/evaluation epoch.")
 
         avg_loss = total_loss / total_samples
-        return avg_loss, torch.cat(all_predictions), torch.cat(all_labels)
+        return (
+            avg_loss,
+            torch.cat(all_predictions),
+            torch.cat(all_labels),
+            sampled_images_by_patient,
+        )
+
+    @staticmethod
+    def _extract_patient_id(sample_path: str) -> str:
+        sample_name = Path(sample_path).stem
+        patient_id, separator, _ = sample_name.partition("_frame_")
+        if not separator:
+            raise ValueError(
+                f"Sample filename '{sample_name}' does not match expected format "
+                "'<patient_id>_frame_<index>.pt'."
+            )
+        return patient_id
 
     def run(
         self,
         cfg: OmegaConf,
-    ) -> None:
+    ) -> float:
         if cfg.training.epochs < 1:
             raise ValueError(f"epochs must be >= 1, got {cfg.training.epochs}")
         if cfg.training.batch_size < 1:
@@ -110,13 +140,18 @@ class TrainEvaluatePipeline:
                 self.device,
             )
             for epoch in range(1, cfg.training.epochs + 1):
-                train_loss, train_predictions, train_labels = self._run_epoch(
+                train_loss, train_predictions, train_labels, _ = self._run_epoch(
                     dataloader=train_loader,
                     criterion=criterion,
                     optimizer=optimizer,
                 )
                 with torch.no_grad():
-                    val_loss, val_predictions, val_labels = self._run_epoch(
+                    (
+                        val_loss,
+                        val_predictions,
+                        val_labels,
+                        val_sampled_images_by_patient,
+                    ) = self._run_epoch(
                         dataloader=val_loader,
                         criterion=criterion,
                     )
@@ -133,6 +168,7 @@ class TrainEvaluatePipeline:
                     train_labels=train_labels,
                     val_predictions=val_predictions,
                     val_labels=val_labels,
+                    val_sampled_images_by_patient=val_sampled_images_by_patient,
                     model=self.model,
                     optimizer=optimizer,
                 )
@@ -140,3 +176,4 @@ class TrainEvaluatePipeline:
         logger.info(
             "Training completed for experiment '%s'", exp_manager.experiment_name
         )
+        return exp_manager.best_metric_value

@@ -83,6 +83,7 @@ class ExperimentManager:
         train_labels: torch.Tensor,
         val_predictions: torch.Tensor,
         val_labels: torch.Tensor,
+        val_sampled_images_by_patient: dict[str, tuple[torch.Tensor, int, int, str]],
         model,
         optimizer,
     ) -> None:
@@ -95,6 +96,21 @@ class ExperimentManager:
             val_predictions=val_predictions,
             val_labels=val_labels,
         )
+        for patient_id, (image_tensor, label, prediction, sample_path) in sorted(
+            val_sampled_images_by_patient.items()
+        ):
+            self.run.track(
+                image_tensor,
+                name="sampled_images",
+                epoch=epoch,
+                context={
+                    "split": "val",
+                    "patient_id": patient_id,
+                    "sample_path": sample_path,
+                    "label": label,
+                    "prediction": prediction,
+                },
+            )
         self.save_checkpoint(
             epoch=epoch,
             model=model,

@@ -6,7 +6,7 @@ from torch import Tensor
 from torch.utils.data import Dataset
 
 
-class DatasetLoader(Dataset[tuple[Tensor, int]]):
+class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
     VALID_MODES = ("train", "val", "test")
     CLASS_TO_INDEX = {"no_cvs": 0, "cvs": 1}
 
@@ -45,7 +45,7 @@ class DatasetLoader(Dataset[tuple[Tensor, int]]):
     def __len__(self) -> int:
         return len(self.samples)
 
-    def __getitem__(self, index: int) -> tuple[Tensor, int]:
+    def __getitem__(self, index: int) -> tuple[Tensor, int, str]:
         sample_path, label = self.samples[index]
         tensor = torch.load(sample_path, map_location="cpu")
 
@@ -57,4 +57,4 @@ class DatasetLoader(Dataset[tuple[Tensor, int]]):
         if self.transform is not None:
             tensor = self.transform(tensor)
 
-        return tensor, label
+        return tensor, label, str(sample_path)

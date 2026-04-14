@@ -15,7 +15,7 @@ def temp_ml_train_dir(tmp_path: Path) -> Path:
             class_dir.mkdir(parents=True, exist_ok=True)
             torch.save(
                 torch.zeros((3, 224, 224), dtype=torch.float32),
-                class_dir / f"{class_name}_sample.pt",
+                class_dir / f"{class_name}_patient_frame_0.pt",
             )
     return root
 
@@ -24,6 +24,7 @@ def temp_ml_train_dir(tmp_path: Path) -> Path:
 def test_pt_classification_dataset_reads_split(temp_ml_train_dir: Path, mode: str) -> None:
     dataset = DatasetLoader(root_dir=temp_ml_train_dir, mode=mode)
     assert len(dataset) == 2
-    tensor, label = dataset[0]
+    tensor, label, sample_path = dataset[0]
     assert isinstance(tensor, torch.Tensor)
     assert label in (0, 1)
+    assert sample_path.endswith(".pt")
