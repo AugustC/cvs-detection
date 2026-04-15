@@ -9,7 +9,7 @@ defaults:
 training:
   epochs: 30
   batch_size: 16
-
+ 
 optimizer:
   learning_rate: 0.0001
 
@@ -23,12 +23,15 @@ dataset:
 
 hydra:
   launcher:
-    n_jobs: 4
+    n_jobs: 2
   sweeper:
-    optuna_config:
-      direction: maximize
-      study_name: cvs
-      storage: sqlite:///db.sqlite3
-      params:
-        learning_rate: range(0.0001, 0.0005, 0.1)
-        batch_size: choice(2,4,8,16)
+    direction: maximize
+    study_name: cvs
+    n_trials: 20
+    n_jobs: 4
+    storage: sqlite:///optuna.db
+    params:
+      optimizer.learning_rate: range(0.0001, 0.0005, 0.1)
+      training.batch_size: choice(2,4,8,16)
+    sampler:
+      seed: 42
