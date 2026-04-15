@@ -1,6 +1,6 @@
 from pathlib import Path
 from omegaconf import OmegaConf
-from aim import Run
+from aim import Run, Image
 from logger import logger
 from cvs_detection.utils import build_metrics
 import torch
@@ -99,8 +99,9 @@ class ExperimentManager:
         for patient_id, (image_tensor, label, prediction, sample_path) in sorted(
             val_sampled_images_by_patient.items()
         ):
+            aim_img = Image(image_tensor, caption=f"pred_{prediction}-gt_{label}",format='jpeg', optimize=True, quality=50)
             self.run.track(
-                image_tensor,
+                aim_img,
                 name="sampled_images",
                 epoch=epoch,
                 context={
