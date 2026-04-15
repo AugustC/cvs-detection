@@ -99,7 +99,8 @@ class ExperimentManager:
         for patient_id, (image_tensor, label, prediction, sample_path) in sorted(
             val_sampled_images_by_patient.items()
         ):
-            aim_img = Image(image_tensor, caption=f"pred_{prediction}-gt_{label}",format='jpeg', optimize=True, quality=50)
+            # TODO: Change the hardcoded replace paths and extensions
+            aim_img = Image(sample_path.replace("ml_train/val", "raw").replace(".pt", ".png"), caption=f"pred_{prediction}-gt_{label}",format='jpeg', optimize=True, quality=50)
             self.run.track(
                 aim_img,
                 name="sampled_images",
@@ -110,6 +111,20 @@ class ExperimentManager:
                     "sample_path": sample_path,
                     "label": label,
                     "prediction": prediction,
+                    "type": "raw"
+                },
+            )
+            self.run.track(
+                Image(image_tensor),
+                name="tensor_images",
+                epoch=epoch,
+                context={
+                    "split": "val",
+                    "patient_id": patient_id,
+                    "sample_path": sample_path,
+                    "label": label,
+                    "prediction": prediction,
+                    "type": "tensor"
                 },
             )
         self.save_checkpoint(
