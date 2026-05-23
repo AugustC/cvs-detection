@@ -1,7 +1,6 @@
 from logger import logger
 import os
-from src.db.models import Task, Image, Annotation, Point, Project
-import uuid
+from cvs_detection.db.models import Task, Image, Annotation, Point, Project
 import datetime
 
 class DataIngestionPipeline:
@@ -62,6 +61,7 @@ class DataIngestionPipeline:
         annotations = task.get_annotations()
         shapes = annotations.shapes
         annotated_frames = set(shape.frame for shape in shapes)
+        projects_with_cvs = os.getenv("PROJECT_ID_WITH_CVS", "[]").split(',')
         #TODO: Save Labels
         for i in range(metadata["size"]):
             if i not in annotated_frames:
@@ -77,7 +77,7 @@ class DataIngestionPipeline:
                     id=image_id,
                     frame=i,
                     s3_path=image_path,
-                    cvs=True if task.project_id == int(os.getenv("PROJECT_ID_WITH_CVS", "0")) else False,
+                    cvs=True if str(task.project_id) in projects_with_cvs else False,
                     updated_date=task.updated_date,
                     task_id=task.id
                 ))
@@ -129,4 +129,3 @@ class DataIngestionPipeline:
         projects = self.cvat.get_projects()
         for project in projects:
             self.sync_projects(project)
-
