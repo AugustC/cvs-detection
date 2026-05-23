@@ -1,9 +1,8 @@
-from src.integrations.cvat import CVATIntegration
+from cvs_detection.integrations.cvat import CVATIntegration
 from dotenv import load_dotenv
-from src.db import DBManager
-from src.integrations.s3 import S3Integration
-from src.pipelines.data_ingestion import DataIngestionPipeline
-import boto3
+from cvs_detection.db import DBManager
+from cvs_detection.integrations.s3 import S3Integration
+from cvs_detection.pipelines.data_ingestion import DataIngestionPipeline
 import os
 
 load_dotenv()
@@ -13,10 +12,6 @@ cvat = CVATIntegration(
     username=os.getenv("CVAT_USERNAME"),
     password=os.getenv("CVAT_PASSWORD"),
 )
-
-tasks = cvat.get_tasks(260760)
-t = tasks[0]
-image = t.get_frame(0)
 
 db = DBManager(os.getenv("DATABASE_URL"))
 s3 = S3Integration(

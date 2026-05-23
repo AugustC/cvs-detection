@@ -2,7 +2,7 @@ from logger import logger
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 import pandas as pd
-from src.db.models import Task, Project, Image
+from cvs_detection.db.models import Task, Project, Image
 
 class DBManager:
     def __init__(self, db_url):

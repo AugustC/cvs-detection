@@ -1,7 +1,7 @@
 from logger import logger
 from dvc.api import DVCFileSystem
-from src.db import DBManager
-import src.db.models as models
+from cvs_detection.db import DBManager
+import cvs_detection.db.models as models
 import sqlalchemy as sa
 import os
 import argparse

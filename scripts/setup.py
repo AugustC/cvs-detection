@@ -2,7 +2,7 @@
 # 1. Connect or create database (SQLite for simplicity)
 # 2. Create tables for projects, tasks, images, annotations, labels
 
-from src.db.models import Base
+from cvs_detection.db.models import Base
 from sqlalchemy import create_engine
 
 engine = create_engine('sqlite:///cvat.db', echo=True)  # Using SQLite for simplicity
