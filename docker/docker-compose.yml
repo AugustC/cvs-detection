@@ -4,7 +4,7 @@ services:
   garage:
     image: dxflrs/garage:v2.0.0
     network_mode: "host"
-    restart: unless-stopped
+    restart: on-failure
     volumes:
       - /home/augustocms/personal_projects/phd/garage_storage/garage.toml:/etc/garage.toml
       - /mnt/d/phd_garage/meta:/var/lib/garage/meta
@@ -13,7 +13,7 @@ services:
   garage_ui:
     image: khairul169/garage-webui:latest
     network_mode: "host"
-    restart: unless-stopped
+    restart: on-failure
     ports:
       - 3909:3909
     volumes:
