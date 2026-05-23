@@ -2,7 +2,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm import mapped_column, Mapped
 import datetime
-from typing import List
+from typing import List, Optional
 from .base import Base
 
 class Task(Base):
@@ -13,7 +13,7 @@ class Task(Base):
     height : Mapped[int] = mapped_column(comment='Height of the task in pixels')
     width : Mapped[int] = mapped_column(comment='Width of the task in pixels')
     updated_date : Mapped[datetime.datetime] = mapped_column(comment='The date the task was last updated in CVAT')
-    source : Mapped[str] = mapped_column(comment="Source of image, from phone or equipment")
+    source : Mapped[Optional[str]] = mapped_column(comment="Source of image, from phone or equipment")
 
     project_id : Mapped[int] = mapped_column(sa.ForeignKey('projects.id'))
     project : Mapped["Project"] = relationship(back_populates="tasks")
