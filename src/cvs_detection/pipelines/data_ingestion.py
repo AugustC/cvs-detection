@@ -49,7 +49,7 @@ class DataIngestionPipeline:
                 self.s3.delete_file(self.bucket_name, image.s3_path)
                 # TODO: Remove Annotations and Points
                 self.db.delete(image)
-            self.db.delete(task)
+            self.db.delete(Task.from_cvat(task))
         except Exception as e:
             logger.error(f"Error while removing task {task.id}: {e}")
             logger.info("Continuing with next task...")
