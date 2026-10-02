@@ -1,5 +1,5 @@
 import boto3
-from botocore.exceptions import NoCredentialsError
+from botocore.exceptions import ClientError, NoCredentialsError
 from logger import logger
 
 
@@ -17,8 +17,9 @@ class S3Integration:
         try:
             self.s3.put_object(Bucket=bucket, Key=file_path, Body=image)
             logger.info(f"Upload of {file_path} to bucket {bucket} successful")
-        except Exception as e:
+        except (ClientError, NoCredentialsError) as e:
             logger.error(f"Failed to upload {file_path} to bucket {bucket}. Exception: {e}")
+            raise
 
     def download_file(self, object_name, file_path):
         print(f"Downloading {object_name} from bucket {self.bucket_name} to {file_path}")
@@ -31,6 +32,28 @@ class S3Integration:
             response = self.s3.delete_object(Bucket=bucket_name, Key=object_name)
             logger.info(f"Deletion of {object_name} from bucket {bucket_name} successful")
             return response
-        except Exception as e:
+        except (ClientError, NoCredentialsError) as e:
             logger.error(f"Failed to delete {object_name} from bucket {bucket_name}. Exception: {e}")
-            return None
+            raise
+
+    def object_exists(self, bucket_name, object_name):
+        try:
+            self.s3.head_object(Bucket=bucket_name, Key=object_name)
+            return True
+        except ClientError as e:
+            error_code = e.response.get("Error", {}).get("Code")
+            if error_code in {"404", "NoSuchKey", "NotFound"}:
+                return False
+            logger.error(f"Failed to check existence of {object_name} in {bucket_name}. Exception: {e}")
+            raise
+
+    def list_objects(self, bucket_name, prefix):
+        paginator = self.s3.get_paginator("list_objects_v2")
+        keys = []
+        for page in paginator.paginate(Bucket=bucket_name, Prefix=prefix):
+            contents = page.get("Contents", [])
+            for item in contents:
+                key = item.get("Key")
+                if key:
+                    keys.append(key)
+        return keys
