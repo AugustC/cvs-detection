@@ -21,10 +21,14 @@ class S3Integration:
             logger.error(f"Failed to upload {file_path} to bucket {bucket}. Exception: {e}")
             raise
 
-    def download_file(self, object_name, file_path):
-        print(f"Downloading {object_name} from bucket {self.bucket_name} to {file_path}")
-        # Simulate download
-        return True
+    def download_file(self, bucket_name, object_name, file_path):
+        logger.info(f"Downloading {object_name} to local path {file_path}")
+        try:
+            self.s3.download_file(Bucket=bucket_name, Key=object_name, Filename=file_path)
+            return True
+        except (ClientError, NoCredentialsError) as e:
+            logger.error(f"Failed to download {object_name} from bucket {bucket_name}. Exception: {e}")
+            raise
 
     def delete_file(self, bucket_name, object_name):
         print(f"Deleting {object_name} from bucket {bucket_name}")
