@@ -10,7 +10,7 @@ class ExperimentManager:
     def __init__(self, cfg: OmegaConf) -> None:
         self.experiment_name = cfg.experiment.get(
             "name",
-            f"exp_bs{cfg.training.batch_size}_lr{cfg.optimizer.learning_rate}_ep{cfg.training.epochs}_m{cfg.model.name}",
+            f"exp_bs{cfg.training.batch_size}_lr{cfg.optimizer.learning_rate}_ep{cfg.training.epochs}_m{cfg.model.name}{"_augmented" if cfg.transformations else ""}"
         )
         self.experiment_dir = Path("models") / cfg.model.name / self.experiment_name
         self.cfg = cfg
