@@ -174,7 +174,7 @@ class DBManager:
         try:
             logger.info(f"Saving model: {model}")
             with Session(self.engine) as session:
-                session.add(model)
+                session.merge(model)
                 session.commit()
         except Exception as e:
             logger.error(f"Error while saving model {model}. Exception: {e}")
