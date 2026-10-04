@@ -30,6 +30,7 @@ dependencies = [
     "hydra-optuna-sweeper>=1.2",
     "alembic>=1.6.5",
     "optuna-dashboard>=0.14.0",
+    "nvidia-nvshmem-cu13>=3.4.5",
 ]
 
 [project.scripts]

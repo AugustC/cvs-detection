@@ -6,6 +6,7 @@ from PIL import Image
 from pathlib import Path
 import pandas as pd
 import argparse
+from .utils import output_setup
 
 def get_random_patient_image(input_dir: str = 'data'):
     """
@@ -82,13 +83,7 @@ def resize_and_normalize(target_size: tuple[int, int],
         transforms.Normalize(mean=mean, std=std)
     ])
 
-    # Create output directories if they don't exist
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-    if not os.path.exists(os.path.join(output_dir, 'cvs')):
-        os.makedirs(os.path.join(output_dir, 'cvs'))
-    if not os.path.exists(os.path.join(output_dir, 'no_cvs')):
-        os.makedirs(os.path.join(output_dir, 'no_cvs'))
+    output_setup(output_dir)
 
     # Transform and save each image from input dir
     for i, row in df.iterrows():

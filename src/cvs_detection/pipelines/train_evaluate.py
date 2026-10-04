@@ -10,6 +10,15 @@ from cvs_detection.data_processing.dataset_loader import DatasetLoader
 from cvs_detection.training.experiment_manager import ExperimentManager
 from cvs_detection.utils import build_model
 
+def check_config(cfg: OmegaConf) -> None:
+    if cfg.training.epochs < 1:
+        raise ValueError(f"epochs must be >= 1, got {cfg.training.epochs}")
+    if cfg.training.batch_size < 1:
+        raise ValueError(f"batch_size must be >= 1, got {cfg.training.batch_size}")
+    if cfg.optimizer.learning_rate <= 0:
+        raise ValueError(
+            f"learning_rate must be > 0, got {cfg.optimizer.learning_rate}"
+        )
 
 class TrainEvaluatePipeline:
     def __init__(
@@ -99,22 +108,15 @@ class TrainEvaluatePipeline:
         self,
         cfg: OmegaConf,
     ) -> float:
-        if cfg.training.epochs < 1:
-            raise ValueError(f"epochs must be >= 1, got {cfg.training.epochs}")
-        if cfg.training.batch_size < 1:
-            raise ValueError(f"batch_size must be >= 1, got {cfg.training.batch_size}")
-        if cfg.optimizer.learning_rate <= 0:
-            raise ValueError(
-                f"learning_rate must be > 0, got {cfg.optimizer.learning_rate}"
-            )
+        check_config(cfg)
 
         with ExperimentManager(cfg) as exp_manager:
-            train_dataset = DatasetLoader(root_dir=cfg.dataset.root, mode="train")
-            val_dataset = DatasetLoader(root_dir=cfg.dataset.root, mode="val")
-            if len(train_dataset) == 0:
-                raise ValueError("Train dataset is empty.")
-            if len(val_dataset) == 0:
-                raise ValueError("Validation dataset is empty.")
+            train_dataset = DatasetLoader(root_dir=cfg.dataset.root,
+                                          mode="train",
+                                          transform_operations=cfg.transformations if "transformations" in cfg else {})
+            val_dataset = DatasetLoader(root_dir=cfg.dataset.root,
+                                        mode="val",
+                                        transform_operations=cfg.transformations if "transformations" in cfg else {})
 
             train_loader = DataLoader(
                 train_dataset,

@@ -4,6 +4,7 @@ from pathlib import Path
 import torch
 from torch import Tensor
 from torch.utils.data import Dataset
+from .utils import get_random_transform
 
 
 class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
@@ -14,11 +15,11 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
         self,
         root_dir: str | Path = "data/ml_train",
         mode: str = "train",
-        transform: Callable[[Tensor], Tensor] | None = None,
+        transform_operations: dict = {}
     ) -> None:
         self.root_dir = Path(root_dir)
         self.mode = mode
-        self.transform = transform
+        self.transform_operations = transform_operations
 
         if self.mode not in self.VALID_MODES:
             raise ValueError(
@@ -42,6 +43,9 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
             for file_path in sorted(class_dir.glob("*.pt")):
                 self.samples.append((file_path, class_index))
 
+        if len(self.samples) == 0:
+            raise ValueError(f"No samples found in '{self.mode_dir}'.")
+
     def __len__(self) -> int:
         return len(self.samples)
 
@@ -54,7 +58,9 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                 f"Loaded object at '{sample_path}' is not a torch.Tensor."
             )
 
-        if self.transform is not None:
-            tensor = self.transform(tensor)
+        if self.transform_operations:
+            transformation = get_random_transform(self.transform_operations)
+            tensor = transformation(tensor)
 
         return tensor, label, str(sample_path)
+
