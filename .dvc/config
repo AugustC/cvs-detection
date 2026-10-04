@@ -2,5 +2,5 @@
     remote = garage
 ['remote "garage"']
     url = s3://cvs-detection
-    endpointurl = https://localhost:3900
+    endpointurl = http://localhost:3900
     region = garage
