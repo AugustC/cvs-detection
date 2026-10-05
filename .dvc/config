@@ -1,5 +1,6 @@
 [core]
     remote = garage
+    autostage = true
 ['remote "garage"']
     url = s3://cvs-detection
     endpointurl = http://localhost:3900

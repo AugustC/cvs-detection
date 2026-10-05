@@ -7,8 +7,9 @@ defaults:
   - override hydra/sweeper: optuna
 
 training:
-  epochs: 30
+  epochs: 50
   batch_size: 16
+  kfold: 5
 
 optimizer:
   learning_rate: 0.0001
@@ -41,7 +42,7 @@ hydra:
     n_jobs: 4
     storage: sqlite:///optuna.db
     params:
-      optimizer.learning_rate: range(0.0001, 0.0005, 0.1)
+      optimizer.learning_rate: range(0.0001, 0.1, 0.0005)
       training.batch_size: choice(2,4,8,16)
     sampler:
       seed: 42

@@ -25,7 +25,10 @@ def tran_val_test_split(seed = 42, test_size=0.2, val_size=0.1, input_path = 'da
         patients = list({str(x.stem).split("_")[1] for x in images})
 
         train_val, test = train_test_split(patients, test_size=test_size, random_state=seed)
-        train, val = train_test_split(train_val, test_size=val_size, random_state=seed)
+        if val_size > 0:
+            train, val = train_test_split(train_val, test_size=val_size, random_state=seed)
+        else:
+            train, val = train_val, []
 
         # Move/Copy files
         for patient in train:
