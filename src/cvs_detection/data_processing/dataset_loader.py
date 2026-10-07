@@ -66,6 +66,7 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                     for file_path in sorted(class_dir.glob("*.pt"))
                     if any(idx in file_path.name for idx in sample_idx) if sample_idx is not None
                 ]
+                logger.info(f"Found {len(self.samples)} samples with sample_idx filter.")
             else:
                 for file_path in sorted(class_dir.glob("*.pt")):
                     self.samples.append((file_path, class_index))

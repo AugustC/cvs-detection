@@ -132,6 +132,8 @@ class TrainEvaluatePipeline:
                                             mode="train",
                                             transform_operations=cfg.transformations if "transformations" in cfg else {})
 
+                logger.info(f"Train patients: {sorted([patients[idx] for idx in train_patients])}")
+                logger.info(f"Val patients: {sorted([patients[idx] for idx in val_patients])}")
                 train_loader = DataLoader(
                     train_dataset,
                     batch_size=cfg.training.batch_size,
