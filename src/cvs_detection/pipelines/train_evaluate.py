@@ -111,12 +111,12 @@ class TrainEvaluatePipeline:
     ) -> float:
         check_config(cfg)
 
-        with ExperimentManager(cfg) as exp_manager:
-            input_dir = Path(cfg.dataset.root) / "train"
-            patients_loader = PatientLoader(root_dir=input_dir)
-            patients = patients_loader.patients
-            kfold = KFold(n_splits=cfg.training.kfold, shuffle=True, random_state=42)
+        input_dir = Path(cfg.dataset.root) / "train"
+        patients_loader = PatientLoader(root_dir=input_dir)
+        patients = patients_loader.patients
+        kfold = KFold(n_splits=cfg.training.kfold, shuffle=True, random_state=42)
 
+        with ExperimentManager(cfg) as exp_manager:
             for i, (train_patients, val_patients) in enumerate(kfold.split(patients)):
                 logger.info(
                     f"Split {i + 1}: {len(train_patients)} train patients, {len(val_patients)} val patients"
@@ -180,6 +180,7 @@ class TrainEvaluatePipeline:
 
                     exp_manager.record_epoch(
                         epoch=epoch,
+                        fold=i,
                         train_loss=train_loss,
                         val_loss=val_loss,
                         train_predictions=train_predictions,
@@ -190,8 +191,9 @@ class TrainEvaluatePipeline:
                         model=self.model,
                         optimizer=optimizer,
                     )
+                exp_manager.record_split()
 
-        logger.info(
-            "Training completed for experiment '%s'", exp_manager.experiment_name
-        )
+            logger.info(
+                "Training completed for experiment '%s'", exp_manager.experiment_name
+            )
         return exp_manager.best_metric_value

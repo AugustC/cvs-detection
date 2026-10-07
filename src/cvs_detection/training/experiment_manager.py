@@ -18,10 +18,18 @@ class ExperimentManager:
         self.checkpoints_dir = self.experiment_dir / "checkpoints"
         self.best_checkpoint_path = self.experiment_dir / "best_model.pt"
 
-        self.best_epoch = -1
-        self.best_metric_value = float("-inf")
+        self.best_epoch = []
+        self.best_metric_value = []
+        self.best_epoch_split = -1
+        self.best_metric_value_split = float("-inf")
 
         self.metrics = build_metrics(cfg.experiment.metrics)
+
+    def record_split(self):
+        self.best_epoch.append(self.best_epoch_split)
+        self.best_metric_value.append(self.best_metric_value_split)
+        self.best_epoch_split = -1
+        self.best_metric_value_split = float("-inf")
 
     def __enter__(self):
         self.experiment_dir.mkdir(parents=True, exist_ok=True)
@@ -49,6 +57,7 @@ class ExperimentManager:
     def _track_metrics(
         self,
         epoch: int,
+        fold: int,
         train_predictions: torch.Tensor,
         train_labels: torch.Tensor,
         val_predictions: torch.Tensor,
@@ -69,7 +78,7 @@ class ExperimentManager:
                     metric_value,
                     name=metric.name,
                     epoch=epoch,
-                    context={"split": split},
+                    context={"split": split, "fold" : fold},
                 )
             metrics_by_split[split] = split_metrics
         return metrics_by_split
@@ -77,6 +86,7 @@ class ExperimentManager:
     def record_epoch(
         self,
         epoch: int,
+        fold: int,
         train_loss: float,
         val_loss: float,
         train_predictions: torch.Tensor,
@@ -87,10 +97,11 @@ class ExperimentManager:
         model,
         optimizer,
     ) -> None:
-        self.run.track(train_loss, name="loss", epoch=epoch, context={"split": "train"})
-        self.run.track(val_loss, name="loss", epoch=epoch, context={"split": "val"})
+        self.run.track(train_loss, name="loss", epoch=epoch, context={"split": "train", "fold" : fold})
+        self.run.track(val_loss, name="loss", epoch=epoch, context={"split": "val", "fold" : fold})
         metrics_by_split = self._track_metrics(
             epoch=epoch,
+            fold=fold,
             train_predictions=train_predictions,
             train_labels=train_labels,
             val_predictions=val_predictions,
@@ -111,7 +122,8 @@ class ExperimentManager:
                     "sample_path": sample_path,
                     "label": label,
                     "prediction": prediction,
-                    "type": "raw"
+                    "type": "raw",
+                    "fold": fold
                 },
             )
             self.run.track(
@@ -124,7 +136,8 @@ class ExperimentManager:
                     "sample_path": sample_path,
                     "label": label,
                     "prediction": prediction,
-                    "type": "tensor"
+                    "type": "tensor",
+                    "fold": fold
                 },
             )
         self.save_checkpoint(
@@ -172,9 +185,9 @@ class ExperimentManager:
             self.checkpoints_dir
             / f"epoch_{epoch:03d}_{monitor_metric_name}_{monitor_metric_value:.4f}.pt"
         )
-        if monitor_metric_value > self.best_metric_value:
-            self.best_metric_value = monitor_metric_value
-            self.best_epoch = epoch
+        if monitor_metric_value > self.best_metric_value_split:
+            self.best_metric_value_split = monitor_metric_value
+            self.best_epoch_split = epoch
             torch.save(
                 checkpoint,
                 self.best_checkpoint_path,
@@ -199,7 +212,7 @@ class ExperimentManager:
                 exc_value,
             )
             logger.error("Traceback: %s", traceback)
-        self.run["best_epoch"] = self.best_epoch
-        self.run[f"best_val_{self.cfg.experiment.monitor_metric}"] = self.best_metric_value
+        self.run["best_epoch"] = sum(self.best_epoch) / len(self.best_epoch) if self.best_epoch else None
+        self.run[f"best_val_{self.cfg.experiment.monitor_metric}"] = sum(self.best_metric_value) / len(self.best_metric_value) if self.best_metric_value else None
         self.run.close()
         logger.info("Aim tracking completed. View results with: aim up")
