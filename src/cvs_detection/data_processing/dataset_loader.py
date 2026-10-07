@@ -1,10 +1,28 @@
-from collections.abc import Callable
 from pathlib import Path
+import os
 
 import torch
 from torch import Tensor
 from torch.utils.data import Dataset
 from .utils import get_random_transform
+
+from logger import logger
+
+class PatientLoader:
+
+    def __init__(self,
+                 root_dir: str | Path = "data/ml_train/train") -> None:
+        self.root_dir = Path(root_dir)
+        classes = [d for d in os.listdir(self.root_dir) if os.path.isdir(self.root_dir / d)]
+
+        self.patients = []
+        for c in classes:
+            # TODO: search for subdir too, to avoid train+
+            images = list((self.root_dir / c).glob("*"))
+            self.patients += list({str(x.stem).split("_")[1] for x in images})
+            logger.info(f"Found {len(images)} images in class '{c}'")
+        logger.info(f"Found {len(self.patients)} patients in {self.root_dir}")
+
 
 
 class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
@@ -14,6 +32,7 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
     def __init__(
         self,
         root_dir: str | Path = "data/ml_train",
+        sample_idx: list[str] | None = None,
         mode: str = "train",
         transform_operations: dict = {}
     ) -> None:
@@ -40,8 +59,16 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                     f"Class directory not found for mode '{self.mode}': '{class_dir}'."
                 )
 
-            for file_path in sorted(class_dir.glob("*.pt")):
-                self.samples.append((file_path, class_index))
+            #TODO: Should have a better way to do this.
+            if sample_idx is not None:
+                self.samples += [
+                    (file_path, class_index)
+                    for file_path in sorted(class_dir.glob("*.pt"))
+                    if any(idx in file_path.name for idx in sample_idx) if sample_idx is not None
+                ]
+            else:
+                for file_path in sorted(class_dir.glob("*.pt")):
+                    self.samples.append((file_path, class_index))
 
         if len(self.samples) == 0:
             raise ValueError(f"No samples found in '{self.mode_dir}'.")

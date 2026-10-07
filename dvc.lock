@@ -41,7 +41,7 @@ stages:
       nfiles: 2449
   split:
     cmd: uv run python -m src.cvs_detection.data_processing.train_val_test_split
-      --seed=42 --test_size=0.2 --val_size=0 --input_path=data/processed 
+      --seed=42 --test_size=0.2 --val_size=0.1 --input_path=data/processed 
       --output_path=data/ml_train
     deps:
     - path: data/processed
@@ -56,6 +56,6 @@ stages:
     outs:
     - path: data/ml_train
       hash: md5
-      md5: e7104cc5f82a99fc4bedacea9f79fabe.dir
+      md5: ae9fae70c2f625975958299dcb44b7bd.dir
       size: 1753994675
       nfiles: 2449

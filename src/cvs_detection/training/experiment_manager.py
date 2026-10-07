@@ -100,7 +100,7 @@ class ExperimentManager:
             val_sampled_images_by_patient.items()
         ):
             # TODO: Change the hardcoded replace paths and extensions
-            aim_img = Image(sample_path.replace("ml_train/val", "raw").replace(".pt", ".png"), caption=f"pred_{prediction}-gt_{label}",format='jpeg', optimize=True, quality=50)
+            aim_img = Image(sample_path.replace("ml_train/train", "raw").replace(".pt", ".png"), caption=f"pred_{prediction}-gt_{label}",format='jpeg', optimize=True, quality=50)
             self.run.track(
                 aim_img,
                 name="sampled_images",

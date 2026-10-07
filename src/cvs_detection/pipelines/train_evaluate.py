@@ -5,8 +5,9 @@ from omegaconf import OmegaConf
 from logger import logger
 from torch import nn
 from torch.utils.data import DataLoader
+from sklearn.model_selection import KFold
 
-from cvs_detection.data_processing.dataset_loader import DatasetLoader
+from cvs_detection.data_processing.dataset_loader import DatasetLoader, PatientLoader
 from cvs_detection.training.experiment_manager import ExperimentManager
 from cvs_detection.utils import build_model
 
@@ -111,69 +112,82 @@ class TrainEvaluatePipeline:
         check_config(cfg)
 
         with ExperimentManager(cfg) as exp_manager:
-            train_dataset = DatasetLoader(root_dir=cfg.dataset.root,
-                                          mode="train",
-                                          transform_operations=cfg.transformations if "transformations" in cfg else {})
-            val_dataset = DatasetLoader(root_dir=cfg.dataset.root,
-                                        mode="val",
-                                        transform_operations=cfg.transformations if "transformations" in cfg else {})
+            input_dir = Path(cfg.dataset.root) / "train"
+            patients_loader = PatientLoader(root_dir=input_dir)
+            patients = patients_loader.patients
+            kfold = KFold(n_splits=cfg.training.kfold, shuffle=True, random_state=42)
 
-            train_loader = DataLoader(
-                train_dataset,
-                batch_size=cfg.training.batch_size,
-                shuffle=True,
-                num_workers=0,
-            )
-            val_loader = DataLoader(
-                val_dataset,
-                batch_size=cfg.training.batch_size,
-                shuffle=False,
-                num_workers=0,
-            )
-
-            criterion = nn.CrossEntropyLoss()
-            optimizer = torch.optim.Adam(
-                self.model.parameters(), lr=cfg.optimizer.learning_rate
-            )
-
-            logger.info(
-                "Starting training for %s epochs on device=%s",
-                cfg.training.epochs,
-                self.device,
-            )
-            for epoch in range(1, cfg.training.epochs + 1):
-                train_loss, train_predictions, train_labels, _ = self._run_epoch(
-                    dataloader=train_loader,
-                    criterion=criterion,
-                    optimizer=optimizer,
+            for i, (train_patients, val_patients) in enumerate(kfold.split(patients)):
+                logger.info(
+                    f"Split {i + 1}: {len(train_patients)} train patients, {len(val_patients)} val patients"
                 )
-                with torch.no_grad():
-                    (
-                        val_loss,
-                        val_predictions,
-                        val_labels,
-                        val_sampled_images_by_patient,
-                    ) = self._run_epoch(
-                        dataloader=val_loader,
-                        criterion=criterion,
-                    )
+                logger.info("Getting train dataset...")
+                train_dataset = DatasetLoader(root_dir=cfg.dataset.root,
+                                              sample_idx = [patients[idx] for idx in train_patients],
+                                              mode="train",
+                                              transform_operations=cfg.transformations if "transformations" in cfg else {})
+                logger.info("Getting val dataset...")
+                val_dataset = DatasetLoader(root_dir=cfg.dataset.root,
+                                            sample_idx = [patients[idx] for idx in val_patients],
+                                            mode="train",
+                                            transform_operations=cfg.transformations if "transformations" in cfg else {})
+
+                train_loader = DataLoader(
+                    train_dataset,
+                    batch_size=cfg.training.batch_size,
+                    shuffle=True,
+                    num_workers=0,
+                )
+                val_loader = DataLoader(
+                    val_dataset,
+                    batch_size=cfg.training.batch_size,
+                    shuffle=False,
+                    num_workers=0,
+                )
+
+                criterion = nn.CrossEntropyLoss()
+                optimizer = torch.optim.Adam(
+                    self.model.parameters(), lr=cfg.optimizer.learning_rate
+                )
 
                 logger.info(
-                    f"- {exp_manager.experiment_name} - Epoch {epoch}/{cfg.training.epochs} - Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}",
+                    "Starting training for %s epochs on device=%s",
+                    cfg.training.epochs,
+                    self.device,
                 )
+                for epoch in range(1, cfg.training.epochs + 1):
+                    train_loss, train_predictions, train_labels, _ = self._run_epoch(
+                        dataloader=train_loader,
+                        criterion=criterion,
+                        optimizer=optimizer,
+                    )
+                    with torch.no_grad():
+                        (
+                            val_loss,
+                            val_predictions,
+                            val_labels,
+                            val_sampled_images_by_patient,
+                        ) = self._run_epoch(
+                            dataloader=val_loader,
+                            criterion=criterion,
+                        )
 
-                exp_manager.record_epoch(
-                    epoch=epoch,
-                    train_loss=train_loss,
-                    val_loss=val_loss,
-                    train_predictions=train_predictions,
-                    train_labels=train_labels,
-                    val_predictions=val_predictions,
-                    val_labels=val_labels,
-                    val_sampled_images_by_patient=val_sampled_images_by_patient,
-                    model=self.model,
-                    optimizer=optimizer,
-                )
+                    logger.info(
+                        f"- {exp_manager.experiment_name} - Epoch {epoch}/{cfg.training.epochs} - Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}",
+                    )
+
+                    exp_manager.record_epoch(
+                        epoch=epoch,
+                        train_loss=train_loss,
+                        val_loss=val_loss,
+                        train_predictions=train_predictions,
+                        train_labels=train_labels,
+                        val_predictions=val_predictions,
+                        val_labels=val_labels,
+                        val_sampled_images_by_patient=val_sampled_images_by_patient,
+                        model=self.model,
+                        optimizer=optimizer,
+                    )
 
         logger.info(
             "Training completed for experiment '%s'", exp_manager.experiment_name
