@@ -31,6 +31,7 @@ dependencies = [
     "alembic>=1.6.5",
     "optuna-dashboard>=0.14.0",
     "nvidia-nvshmem-cu13>=3.4.5",
+    "fvcore>=0.1.5.post20221221",
 ]
 
 [project.scripts]

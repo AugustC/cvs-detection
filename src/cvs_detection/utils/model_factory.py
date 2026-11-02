@@ -3,6 +3,7 @@ from torch import nn
 from cvs_detection.models.vgg16 import VGG16Model
 from cvs_detection.models.resnet50 import ResNet50Model
 from cvs_detection.models.resnext50 import ResNeXt50Model
+from cvs_detection.models.resnest50 import ResNeSt50Model
 from cvs_detection.training.metrics import Accuracy, F1, Metric, Precision, Recall
 
 
@@ -29,10 +30,12 @@ def build_model(model_name: str, pretrained: bool) -> nn.Module:
         model = ResNet50Model(pretrained=pretrained)
     elif model_name_lower == "resnext50":
         model = ResNeXt50Model(pretrained=pretrained)
+    elif model_name_lower == "resnest50":
+        model = ResNeSt50Model(pretrained=pretrained)
     else:
         raise ValueError(
             f"Unsupported model '{model_name}'. "
-            f"Supported models: ['vgg16', 'resnet50', 'resnext50']."
+            f"Supported models: ['vgg16', 'resnet50', 'resnext50', 'resnest50']."
         )
 
     # TODO: Add condition if multiple GPUs
