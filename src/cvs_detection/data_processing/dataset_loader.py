@@ -26,7 +26,7 @@ class PatientLoader:
 
 
 class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
-    VALID_MODES = ("train", "val", "test")
+    VALID_MODES = ("train", "val", "test", "all")
     CLASS_TO_INDEX = {"no_cvs": 0, "cvs": 1}
 
     def __init__(
@@ -45,7 +45,10 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                 f"Invalid mode '{self.mode}'. Expected one of {self.VALID_MODES}."
             )
 
-        self.mode_dir = self.root_dir / self.mode
+        if self.mode == "all":
+            self.mode_dir = self.root_dir
+        else:
+            self.mode_dir = self.root_dir / self.mode
         if not self.mode_dir.is_dir():
             raise FileNotFoundError(
                 f"Split directory not found: '{self.mode_dir}'."
@@ -53,22 +56,16 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
 
         self.samples: list[tuple[Path, int]] = []
         for class_name, class_index in self.CLASS_TO_INDEX.items():
-            class_dir = self.mode_dir / class_name
-            if not class_dir.is_dir():
-                raise FileNotFoundError(
-                    f"Class directory not found for mode '{self.mode}': '{class_dir}'."
-                )
-
             #TODO: Should have a better way to do this.
             if sample_idx is not None:
                 self.samples += [
                     (file_path, class_index)
-                    for file_path in sorted(class_dir.glob("*.pt"))
+                    for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt"))
                     if any(idx in file_path.name for idx in sample_idx) if sample_idx is not None
                 ]
-                logger.info(f"Found {len(self.samples)} samples with sample_idx filter.")
+                logger.info(f"Found {len(self.samples)} samples for mode '{self.mode}' with sample_idx filter.")
             else:
-                for file_path in sorted(class_dir.glob("*.pt")):
+                for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt")):
                     self.samples.append((file_path, class_index))
 
         if len(self.samples) == 0:

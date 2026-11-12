@@ -49,6 +49,8 @@ class TrainEvaluatePipeline:
         sampled_images_by_patient: dict[str, tuple[torch.Tensor, int, int, str]] = {}
 
         for inputs, labels, sample_paths in dataloader:
+            if inputs.size(0) == 1:
+                continue
             inputs = inputs.to(self.device)
             labels_tensor = torch.as_tensor(
                 labels, dtype=torch.long, device=self.device
@@ -131,8 +133,8 @@ class TrainEvaluatePipeline:
                                             sample_idx = [patients[idx] for idx in val_patients],
                                             mode="train",
                                             transform_operations=cfg.transformations if "transformations" in cfg else {})
-
                 logger.info(f"Train patients: {sorted([patients[idx] for idx in train_patients])}")
+
                 logger.info(f"Val patients: {sorted([patients[idx] for idx in val_patients])}")
                 train_loader = DataLoader(
                     train_dataset,
