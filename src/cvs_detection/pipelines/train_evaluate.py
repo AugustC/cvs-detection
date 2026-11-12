@@ -34,6 +34,7 @@ class TrainEvaluatePipeline:
         self,
         dataloader: DataLoader[tuple[torch.Tensor, int, str]],
         criterion: nn.Module,
+        batch_size: int,
         optimizer: torch.optim.Optimizer | None = None,
     ) -> tuple[float, torch.Tensor, torch.Tensor, dict[str, tuple[torch.Tensor, int, int, str]]]:
         is_training = optimizer is not None
@@ -49,7 +50,7 @@ class TrainEvaluatePipeline:
         sampled_images_by_patient: dict[str, tuple[torch.Tensor, int, int, str]] = {}
 
         for inputs, labels, sample_paths in dataloader:
-            if inputs.size(0) == 1:
+            if inputs.size(0) < batch_size:
                 continue
             inputs = inputs.to(self.device)
             labels_tensor = torch.as_tensor(
@@ -163,6 +164,7 @@ class TrainEvaluatePipeline:
                     train_loss, train_predictions, train_labels, _ = self._run_epoch(
                         dataloader=train_loader,
                         criterion=criterion,
+                        batch_size=cfg.training.batch_size,
                         optimizer=optimizer,
                     )
                     with torch.no_grad():
@@ -174,6 +176,7 @@ class TrainEvaluatePipeline:
                         ) = self._run_epoch(
                             dataloader=val_loader,
                             criterion=criterion,
+                            batch_size=cfg.training.batch_size,
                         )
 
                     logger.info(
