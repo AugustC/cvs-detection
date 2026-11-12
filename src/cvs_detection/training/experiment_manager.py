@@ -38,9 +38,10 @@ class ExperimentManager:
             repo=".",
             experiment=self.experiment_name,
         )
+        self.run.add_tag(self.cfg.model.name)
         self.run["hparams"] = {
             "epochs": self.cfg.training.epochs,
-            "model": self.cfg.model.name,
+            #"model": self.cfg.model.name,
             "batch_size": self.cfg.training.batch_size,
             "learning_rate": self.cfg.optimizer.learning_rate,
             "data_root": str(self.cfg.dataset.root),

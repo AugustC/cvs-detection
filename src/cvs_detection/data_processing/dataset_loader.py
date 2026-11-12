@@ -54,22 +54,36 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                 f"Split directory not found: '{self.mode_dir}'."
             )
 
+        images = {}
         self.samples: list[tuple[Path, int]] = []
         for class_name, class_index in self.CLASS_TO_INDEX.items():
             #TODO: Should have a better way to do this.
             if sample_idx is not None:
-                self.samples += [
-                    (file_path, class_index)
+                images[class_index] = [
+                    file_path
                     for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt"))
                     if any(idx in file_path.name for idx in sample_idx) if sample_idx is not None
                 ]
-                logger.info(f"Found {len(self.samples)} samples for mode '{self.mode}' with sample_idx filter and class {class_name}.")
+                logger.info(f"Found {len(images)} samples for mode '{self.mode}' with sample_idx filter and class {class_name}.")
             else:
+                images[class_index] = []
                 for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt")):
-                    self.samples.append((file_path, class_index))
+                    images[class_index] += file_path
 
+        replicated_images = []
+        if len(images[0]) < len(images[1]):
+            small_class = 0
+            big_class = 1
+        else:
+            small_class = 1
+            big_class = 0
+
+        replicated_images = (images[small_class] * ((len(images[big_class]) // len(images[small_class])) + 1))[:len(images[big_class])]
+        images[small_class] = replicated_images
         if len(self.samples) == 0:
             raise ValueError(f"No samples found in '{self.mode_dir}'.")
+
+        logger.info(f"Found {len(images[0])} samples for class 'no_cvs' and {len(images[1])} samples for class 'cvs' in mode '{self.mode}'.")
 
     def __len__(self) -> int:
         return len(self.samples)
