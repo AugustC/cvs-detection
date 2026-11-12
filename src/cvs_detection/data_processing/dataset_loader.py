@@ -64,7 +64,7 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                     for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt"))
                     if any(idx in file_path.name for idx in sample_idx) if sample_idx is not None
                 ]
-                logger.info(f"Found {len(images)} samples for mode '{self.mode}' with sample_idx filter and class {class_name}.")
+                logger.info(f"Found {len(images[class_index])} samples for mode '{self.mode}' with sample_idx filter and class {class_name}.")
             else:
                 images[class_index] = []
                 for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt")):
@@ -78,14 +78,13 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
             small_class = 1
             big_class = 0
 
+        logger.info(f"Class {small_class} has {len(images[small_class])} samples, class {big_class} has {len(images[big_class])} samples. Replicating class {small_class} to match class {big_class}.")
         replicated_images = (images[small_class] * ((len(images[big_class]) // len(images[small_class])) + 1))[:len(images[big_class])]
         images[small_class] = replicated_images
 
         self.samples = [(path, small_class) for path in images[small_class]] + [(path, big_class) for path in images[big_class]]
         if len(self.samples) == 0:
             raise ValueError(f"No samples found in '{self.mode_dir}'.")
-
-        logger.info(f"Found {len(images[0])} samples for class 'no_cvs' and {len(images[1])} samples for class 'cvs' in mode '{self.mode}'.")
 
     def __len__(self) -> int:
         return len(self.samples)
