@@ -30,8 +30,7 @@ class TrainEvaluatePipeline:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = self.model.to(self.device)
 
-    def _run_epoch(
-        self,
+    def _run_epoch( self,
         dataloader: DataLoader[tuple[torch.Tensor, int, str]],
         criterion: nn.Module,
         batch_size: int,
@@ -127,12 +126,12 @@ class TrainEvaluatePipeline:
                 logger.info("Getting train dataset...")
                 train_dataset = DatasetLoader(root_dir=cfg.dataset.root,
                                               sample_idx = [patients[idx] for idx in train_patients],
-                                              mode="train",
+                                              mode="all",
                                               transform_operations=cfg.transformations if "transformations" in cfg else {})
                 logger.info("Getting val dataset...")
                 val_dataset = DatasetLoader(root_dir=cfg.dataset.root,
                                             sample_idx = [patients[idx] for idx in val_patients],
-                                            mode="train",
+                                            mode="all",
                                             transform_operations=cfg.transformations if "transformations" in cfg else {})
                 logger.info(f"Train patients: {sorted([patients[idx] for idx in train_patients])}")
 

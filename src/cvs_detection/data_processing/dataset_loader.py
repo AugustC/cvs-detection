@@ -63,7 +63,7 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
                     for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt"))
                     if any(idx in file_path.name for idx in sample_idx) if sample_idx is not None
                 ]
-                logger.info(f"Found {len(self.samples)} samples for mode '{self.mode}' with sample_idx filter.")
+                logger.info(f"Found {len(self.samples)} samples for mode '{self.mode}' with sample_idx filter and class {class_name}.")
             else:
                 for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/*.pt")):
                     self.samples.append((file_path, class_index))
