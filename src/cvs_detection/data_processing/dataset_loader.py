@@ -80,6 +80,8 @@ class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
 
         replicated_images = (images[small_class] * ((len(images[big_class]) // len(images[small_class])) + 1))[:len(images[big_class])]
         images[small_class] = replicated_images
+
+        self.samples = [(path, small_class) for path in images[small_class]] + [(path, big_class) for path in images[big_class]]
         if len(self.samples) == 0:
             raise ValueError(f"No samples found in '{self.mode_dir}'.")
 
