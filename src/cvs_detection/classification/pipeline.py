@@ -21,7 +21,7 @@ def check_config(cfg: OmegaConf) -> None:
             f"learning_rate must be > 0, got {cfg.optimizer.learning_rate}"
         )
 
-class TrainEvaluatePipeline:
+class ClassificationPipeline:
     def __init__(
         self,
         cfg : OmegaConf,

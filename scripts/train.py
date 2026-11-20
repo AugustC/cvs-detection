@@ -1,4 +1,4 @@
-from cvs_detection.pipelines.train_evaluate import TrainEvaluatePipeline
+from cvs_detection.classification.pipeline import ClassificationPipeline
 import hydra
 from omegaconf import DictConfig
 
