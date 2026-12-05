@@ -28,3 +28,6 @@ outputs/
 
 # Logging
 *.log
+tools/screen_grabber/approved_annotations.jsonl
+tools/screen_grabber/approved_annotations.jsonl.bkp
+tools/screen_grabber/skipped_patients.jsonl
