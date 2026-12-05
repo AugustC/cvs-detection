@@ -97,14 +97,8 @@ class ClassificationPipeline:
         )
 
     @staticmethod
-    def _extract_patient_id(sample_path: str) -> str:
-        sample_name = Path(sample_path).stem
-        patient_id, separator, _ = sample_name.partition("_frame_")
-        if not separator:
-            raise ValueError(
-                f"Sample filename '{sample_name}' does not match expected format "
-                "'<patient_id>_frame_<index>.pt'."
-            )
+    def _extract_patient_id(sample_path: Path) -> str:
+        patient_id = sample_path.parent.name
         return patient_id
 
     def run(
@@ -126,16 +120,14 @@ class ClassificationPipeline:
                 logger.info("Getting train dataset...")
                 train_dataset = DatasetLoader(root_dir=cfg.dataset.root,
                                               sample_idx = [patients[idx] for idx in train_patients],
-                                              mode="all",
-                                              transform_operations=cfg.transformations if "transformations" in cfg else {})
+                                              mode="all")
                 logger.info("Getting val dataset...")
                 val_dataset = DatasetLoader(root_dir=cfg.dataset.root,
                                             sample_idx = [patients[idx] for idx in val_patients],
-                                            mode="all",
-                                            transform_operations=cfg.transformations if "transformations" in cfg else {})
+                                            mode="all")
                 logger.info(f"Train patients: {sorted([patients[idx] for idx in train_patients])}")
-
                 logger.info(f"Val patients: {sorted([patients[idx] for idx in val_patients])}")
+
                 train_loader = DataLoader(
                     train_dataset,
                     batch_size=cfg.training.batch_size,
