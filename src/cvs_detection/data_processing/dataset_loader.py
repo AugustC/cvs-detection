@@ -11,34 +11,30 @@ from logger import logger
 class PatientLoader:
 
     def __init__(self,
-                 root_dir: str | Path = "data/ml_train/train") -> None:
+                 root_dir: str | Path = "data/ml_train/") -> None:
         self.root_dir = Path(root_dir)
-        classes = [d for d in os.listdir(self.root_dir) if os.path.isdir(self.root_dir / d)]
 
-        self.patients = []
-        for c in classes:
-            # TODO: search for subdir too, to avoid train+
-            images = list((self.root_dir / c).glob("*"))
-            self.patients += list({str(x.stem).split("_")[1] for x in images})
-            logger.info(f"Found {len(images)} images in class '{c}'")
+        images = list((self.root_dir).glob("**/*"))
+        logger.info(f"Found {len(images)} images")
+
+        self.patients = list({str(x.stem).split("_")[1] for x in images})
         logger.info(f"Found {len(self.patients)} patients in {self.root_dir}")
 
 
 
 class DatasetLoader(Dataset[tuple[Tensor, int, str]]):
     VALID_MODES = ("train", "val", "test", "all")
-    CLASS_TO_INDEX = {"no_cvs": 0, "cvs": 1}
 
     def __init__(
         self,
         root_dir: str | Path = "data/ml_train",
         sample_idx: list[str] | None = None,
         mode: str = "train",
-        transform_operations: dict = {}
+#        transform_operations: dict = {}
     ) -> None:
         self.root_dir = Path(root_dir)
         self.mode = mode
-        self.transform_operations = transform_operations
+#        self.transform_operations = transform_operations
 
         if self.mode not in self.VALID_MODES:
             raise ValueError(

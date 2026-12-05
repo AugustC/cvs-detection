@@ -28,7 +28,7 @@ class Task(Base):
         observation = tags[0].attributes[0].value if tags else None
         if observation:
             source = "equipment" if "torre" in observation.lower() else "phone"
-            obs = observation.split('.')[0]
+            obs = observation
         else:
             source = "unknown"
             obs = None
