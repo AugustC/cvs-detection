@@ -1,42 +1,49 @@
 from logger import logger
 from dvc.api import DVCFileSystem
 from cvs_detection.db import DBManager
-import cvs_detection.db.models as models
+from cvs_detection.db.models import Image, Task
 import sqlalchemy as sa
 import os
 import argparse
 from dotenv import load_dotenv
+from pathlib import Path
+from typing import Optional
 
 
-def get_images_from_source(source_name: str):
+def get_images_from_source(dbm : DBManager, source_filter: Optional[str]):
     """
         Filter images to get only the ones from the specified source (equipment or phone)
 
         Parameters:
             source_name (str): The name of the source to filter images by (equipment or phone)
     """
-    db_manager = DBManager(os.getenv("DATABASE_URL"))
 
-    # Query to get images from the specified source
-    statement = sa.select(models.Image.s3_path,
-                          models.Image.cvs,
-                          models.Task.project_id).join(models.Task.images).where(models.Task.source == source_name)
+    statement = sa.select(Image.s3_path,
+                          Image.cvs,
+                          Task.project_id).join(Task.images)
 
-    df = db_manager.execute_query(statement)
+    if source_filter is not None:
+        statement = statement.where(Task.source == source_filter)
+
+    df = dbm.execute_query(statement)
 
     fs = DVCFileSystem()
     for i, row in df.iterrows():
-        output_filename = row['s3_path'].replace('/', '_')
-        fs.get_file(f"s3_data/{row['s3_path']}", f"data/raw/{'cvs' if row['cvs'] else 'no_cvs'}/{output_filename}")
+        s3_path = Path(row['s3_path'])
+        patient_frame_path = Path(*s3_path.parts[1:])
+        class_folder = 'cvs' if row['cvs'] else 'no_cvs'
+        local_path = Path("data/raw") / class_folder / patient_frame_path
+        fs.get_file(f"s3_data/{row['s3_path']}", local_path)
         if i % 100 == 0:
-            logger.info(f"Downloaded {i} images from source {source_name}")
+            logger.info(f"Downloaded {i} images")
 
 
 if __name__ == "__main__":
     load_dotenv()
 
-    args = argparse.ArgumentParser(description="Get images from specified source")
-    args.add_argument("--source_name", type=str, required=True, help="Name of the source to filter images by (equipment or phone)")
+    args = argparse.ArgumentParser(description="Get images from S3")
+    args.add_argument("--source_filter", type=str, required=False, help="Name of the source to filter images by (equipment or phone)")
     parsed_args = args.parse_args()
 
-    get_images_from_source(parsed_args.source_name)
+    dbm = DBManager(os.getenv("DATABASE_URL"))
+    get_images_from_source(dbm, parsed_args.source_filter)
