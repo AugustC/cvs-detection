@@ -1,5 +1,7 @@
 import torch
 from torch import Tensor
+from torchvision.transforms import v2
+from PIL import Image
 from pathlib import Path
 from logger import logger
 
@@ -14,7 +16,7 @@ class ClassificationDatasetLoader(DatasetLoader):
 
     def __init__(self,
                  root_dir,
-                 mode="train",
+                 mode="all",
                  sample_idx=None,
                  transform_operations={}):
         super().__init__(root_dir=root_dir,
@@ -44,7 +46,7 @@ class ClassificationDatasetLoader(DatasetLoader):
                 images_per_class[class_index] = [
                     file_path
                     for patient_id in self.sample_idx
-                    for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/{patient_id}"))
+                    for file_path in sorted(self.mode_dir.glob(f"**/{class_name}/{patient_id}/*"))
                 ]
                 logger.info(f"Found {len(images_per_class[class_index])} samples for mode '{self.mode}' with sample_idx filter and class {class_name}.")
             else:
@@ -57,23 +59,26 @@ class ClassificationDatasetLoader(DatasetLoader):
         samples = [(path, class_index)
             for class_index in images_per_class.keys()
             for path in images_per_class[class_index]]
-        if len(self.samples) == 0:
+        if len(samples) == 0:
             raise ValueError(f"No samples found in '{self.mode_dir}'.")
         return samples
 
 
     def __getitem__(self, index: int) -> tuple[Tensor, int, str]:
         sample_path, label = self.samples[index]
-        tensor = torch.load(sample_path, map_location="cpu")
+        img = Image.open(sample_path).convert("RGB")
 
-        if not isinstance(tensor, torch.Tensor):
-            raise TypeError(
-                f"Loaded object at '{sample_path}' is not a torch.Tensor."
-            )
-
-        if self.transform_operations:
-            transformation = get_random_transform(self.transform_operations)
-            tensor = transformation(tensor)
+        transform = v2.Compose([v2.ToImage(),
+                                v2.ToDtype(torch.float32, scale=True),
+                                v2.Resize(size=(512, 512), antialias=True),
+                                v2.ToDtype(torch.float32, scale=True),
+                                # These numbers are the normalization of ImageNet-1k RGB channels,
+                                # which is the dataset used to pretrain some of the models.
+                                # We may want to change this to actual mean and std of our dataset
+                                v2.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+                                get_random_transform(self.transform_operations) if self.transform_operations else v2.Lambda(lambda x: x)
+        ])
+        tensor = transform(img)
 
         return tensor, label, str(sample_path)
 

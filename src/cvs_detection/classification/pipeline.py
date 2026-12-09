@@ -7,9 +7,10 @@ from torch import nn
 from torch.utils.data import DataLoader
 from sklearn.model_selection import KFold
 
-from cvs_detection.data_processing.dataset_loader import DatasetLoader, PatientLoader
+from cvs_detection.data_processing.dataset_loader import PatientLoader
+from cvs_detection.classification.dataset import ClassificationDatasetLoader
 from cvs_detection.training.experiment_manager import ExperimentManager
-from cvs_detection.utils import build_model
+from cvs_detection.classification.models.model_factory import build_model
 
 def check_config(cfg: OmegaConf) -> None:
     if cfg.training.epochs < 1:
@@ -107,7 +108,7 @@ class ClassificationPipeline:
     ) -> float:
         check_config(cfg)
 
-        input_dir = Path(cfg.dataset.root) / "train"
+        input_dir = Path(cfg.dataset.root)
         patients_loader = PatientLoader(root_dir=input_dir)
         patients = patients_loader.patients
         kfold = KFold(n_splits=cfg.training.kfold, shuffle=True, random_state=42)
@@ -118,13 +119,11 @@ class ClassificationPipeline:
                     f"Split {i + 1}: {len(train_patients)} train patients, {len(val_patients)} val patients"
                 )
                 logger.info("Getting train dataset...")
-                train_dataset = DatasetLoader(root_dir=cfg.dataset.root,
-                                              sample_idx = [patients[idx] for idx in train_patients],
-                                              mode="all")
+                train_dataset = ClassificationDatasetLoader(root_dir=cfg.dataset.root,
+                                              sample_idx = [patients[idx] for idx in train_patients])
                 logger.info("Getting val dataset...")
-                val_dataset = DatasetLoader(root_dir=cfg.dataset.root,
-                                            sample_idx = [patients[idx] for idx in val_patients],
-                                            mode="all")
+                val_dataset = ClassificationDatasetLoader(root_dir=cfg.dataset.root,
+                                            sample_idx = [patients[idx] for idx in val_patients])
                 logger.info(f"Train patients: {sorted([patients[idx] for idx in train_patients])}")
                 logger.info(f"Val patients: {sorted([patients[idx] for idx in val_patients])}")
 

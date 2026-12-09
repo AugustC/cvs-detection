@@ -20,7 +20,7 @@ experiment:
   monitor_metric: "accuracy"
 
 dataset:
-  root: "data/ml_train"
+  root: "data/ml_dataset"
 
 transformations:
   rotation: 180

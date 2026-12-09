@@ -1,9 +1,9 @@
 from torch import nn
 
-from cvs_detection.classification.models.vgg16 import VGG16Model
-from cvs_detection.classification.models.resnet50 import ResNet50Model
-from cvs_detection.classification.models.resnext50 import ResNeXt50Model
-from cvs_detection.classification.models.resnest50 import ResNeSt50Model
+from .vgg16 import VGG16Model
+from .resnet50 import ResNet50Model
+from .resnext50 import ResNeXt50Model
+from .resnest50 import ResNeSt50Model
 
 
 def build_model(model_name: str, pretrained: bool) -> nn.Module:
