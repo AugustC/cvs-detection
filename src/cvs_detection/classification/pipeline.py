@@ -76,7 +76,7 @@ class ClassificationPipeline:
             all_labels.append(labels_tensor.detach().cpu())
             if not is_training:
                 for i, sample_path in enumerate(sample_paths):
-                    patient_id = self._extract_patient_id(sample_path)
+                    patient_id = self._extract_patient_id(Path(sample_path))
                     if patient_id in sampled_images_by_patient:
                         continue
                     sampled_images_by_patient[patient_id] = (
